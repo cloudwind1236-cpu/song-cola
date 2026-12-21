@@ -267,9 +267,9 @@
     <section id="view-mobile" class="max-w-md mx-auto pb-40 pt-3 px-3 sm:px-4">
       
       <!-- Compact Identity Strip (LINE LIFF / Device UID / Test User Switcher) -->
-      <div class="flex items-center justify-between gap-2 px-3 py-2 mb-2.5 rounded-2xl bg-[#112118]/90 border border-[#06C755]/30 shadow-sm">
+      <div id="mobile-identity-strip" class="flex items-center justify-between gap-2 px-3 py-2 mb-2.5 rounded-2xl bg-[#112118]/90 border border-[#06C755]/30 shadow-sm">
         <div class="flex items-center gap-2 min-w-0">
-          <div id="line-user-avatar" class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#06C755] to-emerald-400 flex items-center justify-center text-white font-black text-xs shrink-0 border border-white/60">
+          <div id="line-user-avatar" class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#06C755] to-emerald-400 flex items-center justify-center text-white font-black text-xs shrink-0 border border-white/60 overflow-hidden">
             怡
           </div>
           <div class="min-w-0 leading-tight">
@@ -286,6 +286,9 @@
       <div id="mobile-stage-banner" class="rounded-xl px-3 py-2 mb-2.5 border text-xs transition-all">
         <!-- Populated dynamically by JS -->
       </div>
+
+      <!-- Strict LINE Login Gate (Shown in ?mode=vote until real LINE login succeeds) -->
+      <div id="mobile-line-auth-gate" class="hidden mb-4"></div>
 
       <!-- Submitted Receipt Card (Shown only after current voter has submitted) -->
       <div id="mobile-voted-receipt" class="hidden mb-4 rounded-3xl bg-[#1c0a0a] border border-cola-red/60 p-5 shadow-2xl text-center">
@@ -630,8 +633,11 @@
               <!-- Quick URL Buttons -->
               <div class="flex flex-wrap items-center gap-2 mt-2">
                 <span class="text-[11px] text-red-200/60">快速套用：</span>
+                <button onclick="applyQuickQrUrl('https://liff.line.me/2013326305-NZWetYRR')" class="px-2.5 py-1 rounded-lg bg-[#06C755]/20 hover:bg-[#06C755]/35 text-[11px] font-black text-[#4ade80] border border-[#06C755]/50 transition">
+                  <i class="fa-brands fa-line mr-1"></i>LINE LIFF 領票網址（推薦）
+                </button>
                 <button onclick="applyQuickQrUrl('https://cloudwind1236-cpu.github.io/song-cola/')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-emerald-300 border border-emerald-500/30 transition">
-                  GitHub Pages 正式網址
+                  GitHub Pages 網址
                 </button>
                 <button onclick="applyQuickQrUrl(window.location.href)" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-amber-200 border border-amber-500/30 transition">
                   目前開啟的網頁網址
@@ -1228,14 +1234,16 @@
       apiKey: "",
       databaseURL: "https://song-cola-default-rtdb.asia-southeast1.firebasedatabase.app",
       projectId: "song-cola",
-      liffId: "",      // 選填: 申請好 LINE LIFF 後填入 (例如 "2006123456-AbCdEfGh")
+      liffId: "2013326305-NZWetYRR", // 已正式啟用 LINE LIFF 嚴格登入綁定
       adminPin: "8888" // 工作人員控台解鎖密碼
     };
     /*__CLOUD_CONFIG_END__*/
 
     const CLOUD_STORAGE_KEY = 'COLA_VOTE_CLOUD_CONFIG_V1';
     const DEVICE_UID_KEY = 'COLA_VOTE_DEVICE_UID_V1';
+    const LIFF_AUTO_LOGIN_KEY = 'COLA_VOTE_LIFF_TRIED_V1';
     const DEFAULT_GITHUB_PAGES_URL = 'https://cloudwind1236-cpu.github.io/song-cola/';
+    const DEFAULT_LIFF_URL = CLOUD_CONFIG.liffId ? `https://liff.line.me/${CLOUD_CONFIG.liffId}` : DEFAULT_GITHUB_PAGES_URL;
 
     /*************************************************************************
      * 1. WEB AUDIO SYNTHESIZER (Realistic Cola Can Pop, Fizz & Chimes)
@@ -1455,15 +1463,15 @@
       pureAudienceMode: false, // True when opened via ?mode=vote or toggled in UI
       isUrlVoteMode: false,    // True ONLY when page URL explicitly contains ?mode=vote (actual audience scan)
       realLineProfile: null,   // Populated when LINE LIFF login succeeds
+      lineAuthStatus: 'idle',  // 'idle' | 'loading' | 'logged_in' | 'required' | 'error'
+      lineAuthError: '',
       deviceProfile: null,     // Persistent random device UID for non-LIFF audience scans
       currentLineUserIndex: 0,
       filterOnlySelected: false,
       searchQuery: '',
       totalVotersCount: 32,
       maxExpectedAudience: 100,
-      qrUrl: (typeof window !== 'undefined' && window.location.href.startsWith('http'))
-        ? window.location.origin + window.location.pathname
-        : DEFAULT_GITHUB_PAGES_URL,
+      qrUrl: DEFAULT_LIFF_URL,
       qrTitle: '打開 LINE 掃描領取 5 罐人氣可樂',
       candidates: JSON.parse(JSON.stringify(DEFAULT_CONTESTANTS)),
       // Each UID has a draft pick array of up to 5 distinct candidate IDs
@@ -1821,114 +1829,244 @@
       const dbUrl = (document.getElementById('cloud-db-url-input')?.value || '').trim().replace(/\/+$/, '');
       const apiKey = (document.getElementById('cloud-api-key-input')?.value || '').trim();
       const liffId = (document.getElementById('cloud-liff-id-input')?.value || '').trim();
-      const adminPin = (document.getElementById('cloud-admin-pin-input')?.value || '8888').trim();
+      const adminPin = (document.getElementById('cloud-admin-pin-input')?.value || '8888').trim() || '8888';
 
       if (!dbUrl || !dbUrl.startsWith('https://')) {
-        showToast('請先填入以 https:// 開頭的 Firebase Realtime Database 網址！', 'warn');
+        showToast('請輸入正確的 Firebase Realtime Database 網址（須以 https:// 開頭）', 'warn');
         return;
       }
 
-      FirebaseSync.activeConfig.databaseURL = dbUrl;
-      FirebaseSync.activeConfig.apiKey = apiKey;
-      FirebaseSync.activeConfig.liffId = liffId;
-      FirebaseSync.activeConfig.adminPin = adminPin || '8888';
+      FirebaseSync.activeConfig = {
+        ...FirebaseSync.activeConfig,
+        databaseURL: dbUrl,
+        apiKey,
+        liffId,
+        adminPin
+      };
       FirebaseSync.saveCloudConfig();
 
-      showToast('⏳ 正在連線至 Firebase 並同步選手名單...', 'info');
-      const ok = await FirebaseSync.init(true);
-      if (ok) {
-        renderRealQrCodes(true);
-        showToast('🎉 雲端連線成功！目前選手名單與設定已同步至 Firebase！', 'gold');
-      }
-    }
-
-    async function pushLocalStateToFirebase(showMsg = false) {
-      if (!FirebaseSync.connected || !FirebaseSync.db) {
-        showToast('尚未連通 Firebase！請先至「3. 雲端連線與部署」填入資料庫網址', 'warn');
-        switchMainView('code');
-        return;
-      }
-      await FirebaseSync.pushFullStateToCloud();
-      if (showMsg) {
-        showToast('☁️ 已將目前控台名單與狀態強制同步至 Firebase 雲端！', 'gold');
+      showToast('⚡ 正在測試連線並同步名單至 Firebase...', 'info');
+      try {
+        const ok = await FirebaseSync.init(true);
+        if (ok) {
+          if (liffId) {
+            appState.qrUrl = `https://liff.line.me/${liffId}`;
+            FirebaseSync.syncConfigOnly();
+          }
+          renderAllViews();
+          showToast('🟢 連線成功！最新選手名單與設定已同步至 Firebase 雲端', 'gold');
+        }
+      } catch (err) {
+        console.error('connectAndSyncFirebaseFromUI error:', err);
+        showToast('⚠️ 連線測試失敗，請確認網址與 Firebase 規則', 'warn');
       }
     }
 
     function disconnectFirebaseToLocal() {
       if (FirebaseSync.db) {
-        FirebaseSync.db.ref('config').off();
-        FirebaseSync.db.ref('candidates').off();
-        FirebaseSync.db.ref('votes').off();
+        try {
+          FirebaseSync.db.ref('.info/connected').off();
+          FirebaseSync.db.ref('config').off();
+          FirebaseSync.db.ref('candidates').off();
+          FirebaseSync.db.ref('votes').off();
+        } catch (e) {}
       }
       FirebaseSync.connected = false;
       FirebaseSync.listenersAttached = false;
       FirebaseSync.activeConfig.databaseURL = '';
       FirebaseSync.saveCloudConfig();
-      FirebaseSync.populateCloudFormInputs();
       FirebaseSync.updateStatusUI(false);
-      showToast('已切回單機預覽測試模式', 'info');
+      renderAllViews();
+      showToast('🟡 已切回單機離線測試模式（重新整理後會依檔案預設設定重新連線）', 'info');
     }
 
-    // One-Click Export self-contained index.html with baked-in CLOUD_CONFIG & DEFAULT_CONTESTANTS
+    async function pushLocalStateToFirebase(showMsg = false) {
+      if (!FirebaseSync.db || !FirebaseSync.connected) {
+        showToast('⚠️ 尚未連通 Firebase，請先至「3. 雲端連線與部署」連線', 'warn');
+        return;
+      }
+      try {
+        await FirebaseSync.pushFullStateToCloud();
+        if (showMsg) {
+          showToast('☁️ 已將目前名單與設定覆蓋同步至 Firebase！', 'gold');
+        }
+      } catch (err) {
+        console.error('Push to Firebase failed:', err);
+        showToast('⚠️ 同步失敗，請確認 Firebase 安全規則權限', 'warn');
+      }
+    }
+
+    // Export a self-contained index.html with current CLOUD_CONFIG and contestant roster baked in
     function exportConfiguredIndexHtml() {
-      const dbUrl = (document.getElementById('cloud-db-url-input')?.value || FirebaseSync.activeConfig.databaseURL || '').trim().replace(/\/+$/, '');
-      const apiKey = (document.getElementById('cloud-api-key-input')?.value || FirebaseSync.activeConfig.apiKey || '').trim();
-      const liffId = (document.getElementById('cloud-liff-id-input')?.value || FirebaseSync.activeConfig.liffId || '').trim();
-      const adminPin = (document.getElementById('cloud-admin-pin-input')?.value || FirebaseSync.activeConfig.adminPin || '8888').trim();
+      try {
+        const dbUrl = (document.getElementById('cloud-db-url-input')?.value || FirebaseSync.activeConfig.databaseURL || '').trim().replace(/\/+$/, '');
+        const apiKey = (document.getElementById('cloud-api-key-input')?.value || FirebaseSync.activeConfig.apiKey || '').trim();
+        const liffId = (document.getElementById('cloud-liff-id-input')?.value || FirebaseSync.activeConfig.liffId || '').trim();
+        const adminPin = (document.getElementById('cloud-admin-pin-input')?.value || FirebaseSync.activeConfig.adminPin || '8888').trim() || '8888';
 
-      const newConfigBlock = `/*__CLOUD_CONFIG_START__*/\n    const CLOUD_CONFIG = {\n      apiKey: ${JSON.stringify(apiKey)},\n      databaseURL: ${JSON.stringify(dbUrl)},\n      projectId: ${JSON.stringify(FirebaseSync.activeConfig.projectId || '')},\n      liffId: ${JSON.stringify(liffId)},\n      adminPin: ${JSON.stringify(adminPin)}\n    };\n    /*__CLOUD_CONFIG_END__*/`;
+        let projectId = FirebaseSync.activeConfig.projectId || '';
+        if (!projectId && dbUrl) {
+          const m = dbUrl.match(/https:\/\/([a-zA-Z0-9-]+?)(-default-rtdb)?\./);
+          if (m && m[1]) projectId = m[1];
+        }
 
-      // Bake in current candidate roster with clean 0 initial votes
-      const exportedCandidates = appState.candidates.map(c => ({
-        id: c.id,
-        num: c.num,
-        name: c.name,
-        votes: 0
-      }));
-      const newCandidatesBlock = `/*__DEFAULT_CONTESTANTS_START__*/\n    const DEFAULT_CONTESTANTS = ${JSON.stringify(exportedCandidates, null, 2)};\n    /*__DEFAULT_CONTESTANTS_END__*/`;
+        const exportedConfig = {
+          apiKey,
+          databaseURL: dbUrl,
+          projectId,
+          liffId,
+          adminPin
+        };
 
-      let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-      fullHtml = fullHtml.replace(/\/\*__CLOUD_CONFIG_START__\*\/[\s\S]*?\/\*__CLOUD_CONFIG_END__\*\//, () => newConfigBlock);
-      fullHtml = fullHtml.replace(/\/\*__DEFAULT_CONTESTANTS_START__\*\/[\s\S]*?\/\*__DEFAULT_CONTESTANTS_END__\*\//, () => newCandidatesBlock);
+        FirebaseSync.activeConfig = { ...FirebaseSync.activeConfig, ...exportedConfig };
+        FirebaseSync.saveCloudConfig();
 
-      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'index.html';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+        const exportedCandidates = appState.candidates.map((c, idx) => ({
+          id: c.id,
+          num: c.num,
+          name: c.name,
+          votes: 0,
+          order: idx
+        }));
 
-      showToast('📥 已下載寫入雲端設定與最新名單的 index.html！請覆蓋上傳至 GitHub', 'gold');
+        let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+        const configReplacement = `/*__CLOUD_CONFIG_START__*/\n    const CLOUD_CONFIG = ${JSON.stringify(exportedConfig, null, 2).replace(/\n/g, '\n    ')};\n    /*__CLOUD_CONFIG_END__*/`;
+        fullHtml = fullHtml.replace(
+          /\/\*__CLOUD_CONFIG_START__\*\/[\s\S]*?\/\*__CLOUD_CONFIG_END__\*\//,
+          () => configReplacement
+        );
+
+        const contestantsReplacement = `/*__DEFAULT_CONTESTANTS_START__*/\n    const DEFAULT_CONTESTANTS = ${JSON.stringify(exportedCandidates, null, 2).replace(/\n/g, '\n    ')};\n    /*__DEFAULT_CONTESTANTS_END__*/`;
+        fullHtml = fullHtml.replace(
+          /\/\*__DEFAULT_CONTESTANTS_START__\*\/[\s\S]*?\/\*__DEFAULT_CONTESTANTS_END__\*\//,
+          () => contestantsReplacement
+        );
+
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('📥 已下載寫入雲端設定與最新名單的 index.html！請覆蓋上傳至 GitHub', 'gold');
+      } catch (err) {
+        console.error('Export HTML failed:', err);
+        showToast('⚠️ 打包下載失敗，請稍後再試', 'warn');
+      }
     }
 
-    // Optional Real LINE LIFF Auto-Login
+    // Check whether current audience session must complete strict LINE login before voting
+    function needsStrictLineLogin() {
+      const hasLiff = Boolean((FirebaseSync.activeConfig.liffId || '').trim());
+      return Boolean(appState.isUrlVoteMode && hasLiff && !appState.realLineProfile);
+    }
+
+    // Trigger LINE LIFF OAuth login (redirects back cleanly to ?mode=vote)
+    function triggerStrictLineLogin() {
+      const liffId = (FirebaseSync.activeConfig.liffId || '').trim();
+      if (!liffId || typeof liff === 'undefined') {
+        showToast('⚠️ 尚未載入 LINE 登入元件，請重新整理頁面', 'warn');
+        return;
+      }
+      try {
+        sessionStorage.setItem(LIFF_AUTO_LOGIN_KEY, '1');
+      } catch (e) {}
+      const redirectUri = `${window.location.origin}${window.location.pathname}?mode=vote`;
+      try {
+        liff.login({ redirectUri });
+      } catch (err) {
+        console.error('LIFF login redirect failed:', err);
+        appState.lineAuthStatus = 'error';
+        appState.lineAuthError = '無法啟動 LINE 登入，請改用手機 LINE App 重新掃描 QR 碼。';
+        renderMobileView();
+      }
+    }
+
+    // Real LINE LIFF Auto-Login (Enforces unique LINE userId on ?mode=vote audience URLs)
     async function initLineLiffIfConfigured() {
       const liffId = (FirebaseSync.activeConfig.liffId || '').trim();
-      if (!liffId || typeof liff === 'undefined') return;
+      if (!liffId || typeof liff === 'undefined') {
+        if (appState.isUrlVoteMode) {
+          appState.lineAuthStatus = 'error';
+          appState.lineAuthError = 'LINE 登入元件載入失敗，請確認網路連線後重新整理頁面。';
+          renderMobileView();
+        }
+        return;
+      }
+
+      if (appState.isUrlVoteMode) {
+        appState.lineAuthStatus = 'loading';
+        renderMobileView();
+      }
+
       try {
         await liff.init({ liffId });
-        if (!liff.isLoggedIn()) {
-          if (appState.isUrlVoteMode) {
-            liff.login();
-          }
-          return;
+
+        // Force pure audience voting mode when opened inside LINE App
+        if (typeof liff.isInClient === 'function' && liff.isInClient() && !appState.isUrlVoteMode) {
+          appState.isUrlVoteMode = true;
+          appState.pureAudienceMode = true;
+          const pureBtn = document.getElementById('pure-mode-toggle-btn');
+          if (pureBtn) pureBtn.classList.add('hidden');
+          applyPureAudienceModeUI();
         }
-        const profile = await liff.getProfile();
-        if (profile && profile.userId) {
-          appState.realLineProfile = {
-            uid: profile.userId,
-            name: `LINE 觀眾：${profile.displayName}`,
-            short: (profile.displayName || 'L').slice(0, 1),
-            color: 'from-[#06C755] to-emerald-500'
-          };
-          renderAllViews();
-          showToast(`✅ LINE 自動綁定成功：歡迎 ${profile.displayName}！`, 'gold');
+
+        if (liff.isLoggedIn()) {
+          try {
+            sessionStorage.removeItem(LIFF_AUTO_LOGIN_KEY);
+          } catch (e) {}
+          const profile = await liff.getProfile();
+          if (profile && profile.userId) {
+            appState.realLineProfile = {
+              uid: profile.userId,
+              displayName: profile.displayName || 'LINE 觀眾',
+              name: `LINE 觀眾：${profile.displayName || '朋友'}`,
+              short: (profile.displayName || 'L').slice(0, 1),
+              pictureUrl: (typeof profile.pictureUrl === 'string' && /^https:\/\//.test(profile.pictureUrl)) ? profile.pictureUrl : '',
+              color: 'from-[#06C755] to-emerald-500'
+            };
+            appState.lineAuthStatus = 'logged_in';
+            appState.lineAuthError = '';
+            renderAllViews();
+            showToast(`✅ LINE 綁定成功：歡迎 ${profile.displayName}！`, 'gold');
+            return;
+          }
+        }
+
+        // Not logged in yet
+        if (appState.isUrlVoteMode) {
+          const urlParams = new URLSearchParams(window.location.search);
+          const hasAuthError = urlParams.has('error');
+          let alreadyTried = false;
+          try {
+            alreadyTried = sessionStorage.getItem(LIFF_AUTO_LOGIN_KEY) === '1';
+          } catch (e) {}
+
+          // Auto-redirect seamlessly once inside LINE App; show login button on external browsers or after declined consent
+          if (typeof liff.isInClient === 'function' && liff.isInClient() && !hasAuthError && !alreadyTried) {
+            triggerStrictLineLogin();
+            return;
+          }
+
+          appState.lineAuthStatus = hasAuthError ? 'error' : 'required';
+          appState.lineAuthError = hasAuthError ? '您已取消或未完成 LINE 授權，請重新點擊登入才能領取 5 票。' : '';
+          renderMobileView();
+        } else {
+          appState.lineAuthStatus = 'idle';
         }
       } catch (e) {
-        console.warn('LINE LIFF init skipped or not in LIFF environment:', e);
+        console.warn('LINE LIFF init error:', e);
+        if (appState.isUrlVoteMode) {
+          appState.lineAuthStatus = 'error';
+          appState.lineAuthError = 'LINE 驗證暫時無法連線，請確認您是在 LINE App 中掃描並開啟連結。';
+          renderMobileView();
+        } else {
+          appState.lineAuthStatus = 'idle';
+        }
       }
     }
 
@@ -1989,11 +2127,20 @@
       if (appState.realLineProfile) {
         return appState.realLineProfile;
       }
-      // 2. Audience QR scan without LIFF: unique persistent device UID (prevents collisions among 100 phones)
+      // 2. Strict LINE login gate active: never fall back to device UID when LIFF ID is set
+      if (needsStrictLineLogin()) {
+        return {
+          uid: '__LINE_AUTH_REQUIRED__',
+          name: '等待 LINE 登入驗證',
+          short: 'L',
+          color: 'from-[#06C755] to-emerald-500'
+        };
+      }
+      // 3. Audience QR scan without LIFF configured: unique persistent device UID
       if (appState.isUrlVoteMode) {
         return getOrCreateDeviceProfile();
       }
-      // 3. Host testing / local preview: simulated LINE users
+      // 4. Host testing / local preview: simulated LINE users
       return SIMULATED_LINE_USERS[appState.currentLineUserIndex] || SIMULATED_LINE_USERS[0];
     }
 
@@ -2128,6 +2275,10 @@
      * 4. SIMPLE 5-VOTE SELECTION LOGIC (Equal Weight, No Duplicates)
      *************************************************************************/
     function handleContestantCanClick(candidateId) {
+      if (needsStrictLineLogin()) {
+        showToast('請先完成 LINE 帳號登入才能領票與選擇選手！', 'warn');
+        return;
+      }
       const uid = getCurrentUser().uid;
       if (appState.submittedBallots[uid]) {
         showToast(
@@ -2182,14 +2333,101 @@
       const picks = getCurrentPicks();
       const submittedBallot = appState.submittedBallots[user.uid];
 
-      // 1. Compact Identity Strip
+      const identityStripEl = document.getElementById('mobile-identity-strip');
+      const bannerEl = document.getElementById('mobile-stage-banner');
+      const authGateEl = document.getElementById('mobile-line-auth-gate');
+      const receiptEl = document.getElementById('mobile-voted-receipt');
+      const vendingEl = document.getElementById('vending-machine-container');
+      const coolerBarEl = document.getElementById('bottom-cooler-bar');
+
+      // 0. Strict LINE Login Gate (Blocks voting UI on ?mode=vote until real LINE login succeeds)
+      if (needsStrictLineLogin()) {
+        if (identityStripEl) identityStripEl.classList.add('hidden');
+        if (bannerEl) bannerEl.classList.add('hidden');
+        if (receiptEl) receiptEl.classList.add('hidden');
+        if (vendingEl) vendingEl.classList.add('hidden');
+        if (coolerBarEl) coolerBarEl.classList.add('hidden');
+
+        if (authGateEl) {
+          authGateEl.classList.remove('hidden');
+          if (appState.lineAuthStatus === 'loading') {
+            authGateEl.innerHTML = `
+              <div class="rounded-3xl bg-gradient-to-b from-[#13261a] to-[#120707] border-2 border-[#06C755]/50 p-7 text-center shadow-2xl space-y-4">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-[#06C755]/20 border border-[#06C755]/60 flex items-center justify-center text-[#4ade80] text-3xl">
+                  <i class="fa-brands fa-line animate-pulse"></i>
+                </div>
+                <div>
+                  <h3 class="text-lg font-black text-white">正在驗證您的 LINE 帳號...</h3>
+                  <p class="text-xs text-emerald-200/80 mt-1">請稍候，驗證完成後即可領取 5 罐人氣可樂！</p>
+                </div>
+                <div class="flex justify-center pt-1">
+                  <span class="w-6 h-6 rounded-full border-2 border-[#06C755] border-t-transparent animate-spin"></span>
+                </div>
+              </div>
+            `;
+          } else {
+            const errorBoxHTML = appState.lineAuthError
+              ? `<div class="text-xs text-amber-200 bg-amber-950/60 border border-amber-400/50 rounded-xl p-2.5">${escapeHtml(appState.lineAuthError)}</div>`
+              : '';
+            authGateEl.innerHTML = `
+              <div class="rounded-3xl bg-gradient-to-b from-[#13261a] via-[#17120e] to-[#190808] border-2 border-[#06C755]/70 p-6 text-center shadow-2xl space-y-4">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-[#06C755] text-white flex items-center justify-center text-3xl shadow-lg shadow-[#06C755]/30 border-2 border-white/80">
+                  <i class="fa-brands fa-line"></i>
+                </div>
+                <div>
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold mb-1.5">最佳人氣獎・身分驗證</span>
+                  <h3 class="text-xl font-black text-white">登入 LINE 領取 5 票</h3>
+                  <p class="text-xs text-red-100/75 mt-1.5 leading-relaxed">
+                    為確保比賽公平性，每位觀眾以 LINE 帳號限領 <strong>5 罐人氣可樂</strong>（須投給 5 位不同選手，送出後無法修改）。
+                  </p>
+                </div>
+                ${errorBoxHTML}
+                <button type="button" onclick="triggerStrictLineLogin()" class="w-full py-3.5 px-4 rounded-2xl bg-[#06C755] hover:bg-emerald-500 active:scale-[0.98] text-stone-950 font-black text-sm shadow-lg shadow-[#06C755]/30 transition flex items-center justify-center gap-2">
+                  <i class="fa-brands fa-line text-lg"></i>
+                  <span>以 LINE 帳號登入領取 5 票</span>
+                </button>
+                <div class="text-[11px] text-emerald-200/65 leading-relaxed">
+                  💡 僅讀取您的 LINE 暱稱與識別碼以防重複投票，不會貼文或發送訊息。若在外部瀏覽器無法登入，請改用 <strong>LINE 內建掃碼器</strong>重新掃描大螢幕 QR 碼。
+                </div>
+              </div>
+            `;
+          }
+        }
+        return;
+      }
+
+      if (authGateEl) {
+        authGateEl.classList.add('hidden');
+        authGateEl.innerHTML = '';
+      }
+      if (identityStripEl) identityStripEl.classList.remove('hidden');
+      if (bannerEl) bannerEl.classList.remove('hidden');
+
+      // 1. Compact Identity Strip (Supports real LINE avatar image with safe fallback)
       const avatarEl = document.getElementById('line-user-avatar');
-      avatarEl.textContent = user.short;
-      avatarEl.className = `w-8 h-8 rounded-full bg-gradient-to-tr ${user.color} flex items-center justify-center text-white font-black text-xs shrink-0 border border-white/60`;
+      avatarEl.className = `w-8 h-8 rounded-full bg-gradient-to-tr ${user.color} flex items-center justify-center text-white font-black text-xs shrink-0 border border-white/60 overflow-hidden`;
+      avatarEl.innerHTML = '';
+      if (user.pictureUrl && /^https:\/\//.test(user.pictureUrl)) {
+        const img = document.createElement('img');
+        img.src = user.pictureUrl;
+        img.alt = user.displayName || 'LINE';
+        img.className = 'w-full h-full object-cover';
+        img.onerror = () => {
+          avatarEl.textContent = user.short;
+        };
+        avatarEl.appendChild(img);
+      } else {
+        avatarEl.textContent = user.short;
+      }
+
       document.getElementById('line-user-name').textContent = user.name;
-      document.getElementById('line-user-uid-text').textContent = submittedBallot
-        ? '已完成投票 • 感謝您的參與'
-        : '已綁定領票 • 每人 5 票（每票同分）';
+      if (submittedBallot) {
+        document.getElementById('line-user-uid-text').textContent = '已完成投票 • 感謝您的參與';
+      } else if (appState.realLineProfile) {
+        document.getElementById('line-user-uid-text').textContent = '✅ 已驗證真實 LINE 帳號 • 每人 5 票（同分均權）';
+      } else {
+        document.getElementById('line-user-uid-text').textContent = '已綁定領票 • 每人 5 票（每票同分）';
+      }
 
       // Hide test-user switcher on real LINE LIFF logins or actual ?mode=vote audience URLs
       const switchBtn = document.getElementById('switch-user-btn');
@@ -2198,7 +2436,6 @@
       }
 
       // 2. Compact Stage Status Strip
-      const bannerEl = document.getElementById('mobile-stage-banner');
       if (appState.phase === 'PRE_SELECT') {
         bannerEl.className = 'rounded-xl px-3 py-2 mb-2.5 border bg-sky-950/40 border-sky-400/35 text-xs text-sky-200 flex items-center gap-2';
         bannerEl.innerHTML = `<i class="fa-solid fa-snowflake text-sky-300 shrink-0"></i><span><strong>預選階段：</strong>可先挑選 5 位選手暫存，待主持人開放後再送出。</span>`;
@@ -2211,10 +2448,6 @@
       }
 
       // 3. Receipt View if already voted
-      const receiptEl = document.getElementById('mobile-voted-receipt');
-      const vendingEl = document.getElementById('vending-machine-container');
-      const coolerBarEl = document.getElementById('bottom-cooler-bar');
-
       if (submittedBallot) {
         receiptEl.classList.remove('hidden');
         vendingEl.classList.add('hidden');
@@ -2382,6 +2615,10 @@
      * 6. CONFIRMATION MODAL & ATOMIC BALLOT SUBMISSION (5 Equal Votes)
      *************************************************************************/
     function handleOpenConfirmModal() {
+      if (needsStrictLineLogin()) {
+        showToast('請先完成 LINE 帳號登入才能送出選票！', 'warn');
+        return;
+      }
       const picks = getCurrentPicks();
       if (appState.phase !== 'VOTING_OPEN' || picks.length !== 5) return;
 
@@ -2409,6 +2646,11 @@
     }
 
     function executeFinalVoteSubmit() {
+      if (needsStrictLineLogin()) {
+        closeConfirmModal();
+        showToast('請先完成 LINE 帳號登入才能送出選票！', 'warn');
+        return;
+      }
       const user = getCurrentUser();
       const picks = getCurrentPicks();
       if (picks.length !== 5) return;
@@ -2576,7 +2818,13 @@
       saveState();
       FirebaseSync.syncConfigOnly();
       renderRealQrCodes(true);
-      showToast(`🔗 已套用網址：${cleanUrl}（自動附加 ?mode=vote 觀眾純投票參數）`, 'gold');
+      const isLiff = cleanUrl.includes('liff.line.me');
+      showToast(
+        isLiff
+          ? `🔗 已套用 LINE LIFF 專屬領票網址：${cleanUrl}`
+          : `🔗 已套用網址：${cleanUrl}（自動附加 ?mode=vote 觀眾純投票參數）`,
+        'gold'
+      );
     }
 
     function downloadQrCodeImage() {
@@ -3669,6 +3917,9 @@
       if (params.get('mode') === 'vote') {
         appState.isUrlVoteMode = true;
         appState.pureAudienceMode = true;
+        if (FirebaseSync.activeConfig.liffId) {
+          appState.lineAuthStatus = 'loading';
+        }
         const pureBtn = document.getElementById('pure-mode-toggle-btn');
         if (pureBtn) pureBtn.classList.add('hidden');
       }
