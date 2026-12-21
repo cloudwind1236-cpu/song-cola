@@ -307,7 +307,7 @@
                 id="search-input" 
                 type="text" 
                 oninput="handleSearchAndFilter()"
-                placeholder="搜尋編號、姓名或歌名" 
+                placeholder="搜尋編號、姓名或團體成員" 
                 class="w-full pl-8 pr-7 py-2 rounded-xl bg-[#200c0c] border border-red-900/50 text-xs text-white placeholder-red-200/35 focus:outline-none focus:border-red-400 transition"
               />
               <button id="clear-search-btn" onclick="clearSearchInput()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-red-200/50 hover:text-white text-xs">
@@ -810,15 +810,15 @@
 
         </div>
 
-        <!-- Right 7 Cols: Contestant Roster Manager (Live Edit Name, Song, Number & Bulk Paste) -->
+        <!-- Right 7 Cols: Contestant Roster Manager (Live Edit Name, Group Members, Number & Bulk Paste) -->
         <div class="lg:col-span-7 bg-[#210b0b] border border-red-900/70 rounded-3xl p-5 shadow-xl flex flex-col">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 class="text-base font-black text-white flex items-center gap-2">
                 <i class="fa-solid fa-microphone-lines text-cola-gold"></i>
-                <span>🎤 參賽者名單管理（即時修改姓名與歌名）</span>
+                <span>🎤 參賽者名單管理（即時修改姓名與團名）</span>
               </h2>
-              <p class="text-xs text-red-200/70 mt-0.5">直接點擊下方文字框修改編號、姓名或曲目，系統會自動儲存並即時同步至「觀眾手機端」與「舞台大螢幕」！</p>
+              <p class="text-xs text-red-200/70 mt-0.5">直接點擊下方文字框修改編號或姓名（團體建議寫法：<span class="text-amber-200">團名（甲、乙、丙）</span>或直接用「、」列出全員），系統會自動儲存並即時同步！</p>
             </div>
             <div class="flex items-center gap-1.5">
               <span id="admin-roster-count" class="px-3 py-1 rounded-full bg-red-950 text-amber-300 font-bold text-xs border border-amber-500/30">
@@ -852,12 +852,12 @@
               </button>
             </div>
             <p class="text-[11px] text-red-200/75">
-              格式範例：<code class="text-emerald-300 font-mono">01 王小明 告白氣球</code> 或直接填 <code class="text-emerald-300 font-mono">王小明 告白氣球</code>（系統會自動編號）：
+              格式範例：<code class="text-emerald-300 font-mono">01 王小明</code>、<code class="text-emerald-300 font-mono">02 閃電組（林小美、陳大天）</code> 或 <code class="text-emerald-300 font-mono">張小華、李小龍、趙小雲</code>（未填編號會自動遞補）：
             </p>
             <textarea 
               id="bulk-import-textarea" 
               rows="5" 
-              placeholder="01 王小明 告白氣球&#10;02 林小美 勇氣&#10;03 陳大天 演員&#10;04 張小華 稻香&#10;05 李小龍 雙截棍&#10;06 趙小雲 修煉愛情"
+              placeholder="01 王小明&#10;02 閃電雙人組（林小美、陳大天）&#10;03 張小華、李小龍、趙小雲、周小倫&#10;04 蔡小依"
               class="w-full p-3 rounded-xl bg-[#220c0c] border border-red-900/80 text-xs font-mono text-white focus:outline-none focus:border-cola-gold"
             ></textarea>
             <div class="flex flex-wrap items-center justify-end gap-2">
@@ -875,19 +875,17 @@
 
           <!-- Add Single Contestant Form -->
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3 bg-[#160707] p-3 rounded-2xl border border-red-950">
-            <input id="new-singer-name" type="text" placeholder="新增選手姓名 (例：王小明)" class="sm:col-span-5 px-3 py-2 rounded-xl bg-[#240d0d] border border-red-900/60 text-xs text-white focus:outline-none focus:border-cola-gold" />
-            <input id="new-singer-song" type="text" placeholder="演唱曲目 (例：告白氣球)" class="sm:col-span-5 px-3 py-2 rounded-xl bg-[#240d0d] border border-red-900/60 text-xs text-white focus:outline-none focus:border-cola-gold" />
-            <button onclick="addNewContestant()" class="sm:col-span-2 py-2 px-3 rounded-xl bg-cola-red hover:bg-red-600 text-white font-bold text-xs transition flex items-center justify-center gap-1 whitespace-nowrap">
+            <input id="new-singer-name" type="text" onkeydown="if(event.key==='Enter') addNewContestant()" placeholder="新增選手姓名或團體成員（例：王小明 或 閃電組（甲、乙、丙））" class="sm:col-span-9 px-3 py-2 rounded-xl bg-[#240d0d] border border-red-900/60 text-xs text-white focus:outline-none focus:border-cola-gold" />
+            <button onclick="addNewContestant()" class="sm:col-span-3 py-2 px-3 rounded-xl bg-cola-red hover:bg-red-600 text-white font-bold text-xs transition flex items-center justify-center gap-1 whitespace-nowrap">
               <i class="fa-solid fa-plus"></i>
-              <span>新增選手</span>
+              <span>新增選手／團體</span>
             </button>
           </div>
 
           <!-- Column Headers for Live Editable Roster -->
           <div class="grid grid-cols-12 gap-1.5 px-2.5 py-1 text-[11px] font-bold text-amber-300/80 border-b border-red-950 mb-1.5">
             <div class="col-span-2 sm:col-span-1 text-center">編號</div>
-            <div class="col-span-3">選手姓名</div>
-            <div class="col-span-3 sm:col-span-4">演唱曲目</div>
+            <div class="col-span-6 sm:col-span-7">選手姓名 / 團體成員（可填多位，用、分隔）</div>
             <div class="col-span-4 text-right">演唱亮燈 / 刪除</div>
           </div>
 
@@ -1415,30 +1413,30 @@
 
     /*__DEFAULT_CONTESTANTS_START__*/
     const DEFAULT_CONTESTANTS = [
-      { id: 'c01', num: '01', name: '林宥嘉', song: '說謊', votes: 5 },
-      { id: 'c02', num: '02', name: '徐佳瑩', song: '身騎白馬', votes: 7 },
-      { id: 'c03', num: '03', name: '陳奕迅', song: '孤勇者', votes: 8 },
-      { id: 'c04', num: '04', name: '張惠妹', song: '連名帶姓', votes: 6 },
-      { id: 'c05', num: '05', name: '周興哲', song: '以後別做朋友', votes: 6 },
-      { id: 'c06', num: '06', name: '田馥甄', song: '小幸運', votes: 9 },
-      { id: 'c07', num: '07', name: '韋禮安', song: '如果可以', votes: 7 },
-      { id: 'c08', num: '08', name: '鄧紫棋', song: '光年之外', votes: 8 },
-      { id: 'c09', num: '09', name: '蕭敬騰', song: '王妃', votes: 4 },
-      { id: 'c10', num: '10', name: '蔡依林', song: '玫瑰少年', votes: 7 },
-      { id: 'c11', num: '11', name: '盧廣仲', song: '刻在我心底的名字', votes: 5 },
-      { id: 'c12', num: '12', name: 'A-Lin', song: '有一種悲傷', votes: 8 },
-      { id: 'c13', num: '13', name: '林俊傑', song: '修煉愛情', votes: 9 },
-      { id: 'c14', num: '14', name: '孫盛希', song: '眼淚記得你', votes: 4 },
-      { id: 'c15', num: '15', name: '高爾宣', song: 'Without You', votes: 5 },
-      { id: 'c16', num: '16', name: '王心凌', song: '愛你', votes: 6 },
-      { id: 'c17', num: '17', name: '告五人', song: '披星戴月的想你', votes: 8 },
-      { id: 'c18', num: '18', name: '戴愛玲', song: '對的人', votes: 4 },
-      { id: 'c19', num: '19', name: '李聖傑', song: '手放開', votes: 6 },
-      { id: 'c20', num: '20', name: '梁靜茹', song: '慢冷', votes: 6 },
-      { id: 'c21', num: '21', name: '動力火車', song: '我很好騙', votes: 6 },
-      { id: 'c22', num: '22', name: '艾怡良', song: 'Forever Young', votes: 4 },
-      { id: 'c23', num: '23', name: '茄子蛋', song: '浪子回頭', votes: 4 },
-      { id: 'c24', num: '24', name: '五月天阿信', song: '突然好想你', votes: 8 }
+      { id: 'c01', num: '01', name: '林宥嘉', votes: 5 },
+      { id: 'c02', num: '02', name: '徐佳瑩', votes: 7 },
+      { id: 'c03', num: '03', name: '陳奕迅', votes: 8 },
+      { id: 'c04', num: '04', name: '張惠妹', votes: 6 },
+      { id: 'c05', num: '05', name: '周興哲', votes: 6 },
+      { id: 'c06', num: '06', name: '田馥甄', votes: 9 },
+      { id: 'c07', num: '07', name: '韋禮安', votes: 7 },
+      { id: 'c08', num: '08', name: '鄧紫棋', votes: 8 },
+      { id: 'c09', num: '09', name: '蕭敬騰', votes: 4 },
+      { id: 'c10', num: '10', name: '蔡依林', votes: 7 },
+      { id: 'c11', num: '11', name: '盧廣仲', votes: 5 },
+      { id: 'c12', num: '12', name: 'A-Lin', votes: 8 },
+      { id: 'c13', num: '13', name: '林俊傑', votes: 9 },
+      { id: 'c14', num: '14', name: '孫盛希', votes: 4 },
+      { id: 'c15', num: '15', name: '高爾宣', votes: 5 },
+      { id: 'c16', num: '16', name: '王心凌', votes: 6 },
+      { id: 'c17', num: '17', name: '告五人（雲安、犬青、哲謙）', votes: 8 },
+      { id: 'c18', num: '18', name: '戴愛玲', votes: 4 },
+      { id: 'c19', num: '19', name: '李聖傑', votes: 6 },
+      { id: 'c20', num: '20', name: '梁靜茹', votes: 6 },
+      { id: 'c21', num: '21', name: '動力火車（顏志琳、尤秋興）', votes: 6 },
+      { id: 'c22', num: '22', name: '王小明、陳大華、林小美、張志豪', votes: 4 },
+      { id: 'c23', num: '23', name: '茄子蛋', votes: 4 },
+      { id: 'c24', num: '24', name: '五月天（阿信、怪獸、石頭、瑪莎、冠佑）', votes: 8 }
     ];
     /*__DEFAULT_CONTESTANTS_END__*/
 
@@ -1508,7 +1506,6 @@
         id: key || c.id,
         num: String(c.num || String(fallbackIdx + 1).padStart(2, '0')),
         name: String(c.name || '參賽選手'),
-        song: String(c.song || '自選曲'),
         votes: Math.max(0, rawVotes),
         order: typeof c.order === 'number' ? c.order : fallbackIdx
       };
@@ -1722,7 +1719,6 @@
             id: c.id,
             num: c.num,
             name: c.name,
-            song: c.song,
             votes: Number(c.votes || 0),
             order: idx
           };
@@ -1770,7 +1766,6 @@
               id: c.id,
               num: c.num,
               name: c.name,
-              song: c.song,
               votes: Number(c.votes || 0),
               order: idx
             };
@@ -1888,7 +1883,6 @@
         id: c.id,
         num: c.num,
         name: c.name,
-        song: c.song,
         votes: 0
       }));
       const newCandidatesBlock = `/*__DEFAULT_CONTESTANTS_START__*/\n    const DEFAULT_CONTESTANTS = ${JSON.stringify(exportedCandidates, null, 2)};\n    /*__DEFAULT_CONTESTANTS_END__*/`;
@@ -2010,8 +2004,59 @@
     }
 
     /*************************************************************************
-     * 3. CLEAN MINIMALIST COLA CAN CARD GENERATOR (Compact + Live Spotlight)
+     * 3. CLEAN MINIMALIST COLA CAN CARD GENERATOR (Group-Friendly, No Song Title)
      *************************************************************************/
+    // Extract short label for narrow 5-slot bottom tray (e.g. "團名（甲、乙、丙）" -> "團名")
+    function getShortDisplayName(name) {
+      const raw = String(name || '').trim();
+      const parenMatch = raw.match(/^([^（(]+)[（(]/);
+      if (parenMatch && parenMatch[1].trim().length >= 2) {
+        return parenMatch[1].trim();
+      }
+      return raw;
+    }
+
+    // Format solo or multi-member group names cleanly inside cola cans (XSS-safe)
+    function renderCanLabelHTML(rawName, isOnStage, isSelected) {
+      const raw = String(rawName || '').trim();
+      const subColorClass = (isOnStage && !isSelected) ? 'text-amber-50/90' : 'text-red-100/85';
+
+      // Pattern A: Group name + parenthesized member list, e.g. "五月天（阿信、怪獸、石頭）"
+      const groupMatch = raw.match(/^([^（(]+?)\s*[（(]([^）)]+)[）)]$/);
+      if (groupMatch) {
+        const title = groupMatch[1].trim();
+        const membersRaw = groupMatch[2].trim();
+        const titleSize = title.length <= 4 ? 'text-xs' : (title.length <= 7 ? 'text-[11px]' : 'text-[10px]');
+        const memberSize = membersRaw.length <= 12 ? 'text-[9.5px]' : (membersRaw.length <= 24 ? 'text-[8.5px]' : 'text-[8px]');
+        const wrappedMembers = escapeHtml(membersRaw).replace(/([、,，\/／])/g, '$1<wbr>');
+        return `
+          <div class="font-black ${titleSize} leading-tight text-white drop-shadow break-words w-full">
+            ${escapeHtml(title)}
+          </div>
+          <div class="font-bold ${memberSize} leading-[1.24] ${subColorClass} break-words w-full mt-1 pt-1 border-t border-white/20">
+            ${wrappedMembers}
+          </div>
+        `;
+      }
+
+      // Pattern B: Single singer or plain member list (auto-scales font & wraps after delimiters)
+      const len = raw.length;
+      let sizeClass = 'text-sm font-black leading-snug';
+      if (len >= 5 && len <= 8) {
+        sizeClass = 'text-[11px] font-black leading-tight';
+      } else if (len >= 9 && len <= 16) {
+        sizeClass = 'text-[10px] font-bold leading-[1.24]';
+      } else if (len > 16) {
+        sizeClass = 'text-[9px] font-bold leading-[1.2]';
+      }
+      const wrapped = escapeHtml(raw).replace(/([、,，\/／])/g, '$1<wbr>');
+      return `
+        <div class="${sizeClass} text-white drop-shadow break-words w-full">
+          ${wrapped}
+        </div>
+      `;
+    }
+
     function renderColaCanCardHTML(candidate, isSelected, isOnStage = false) {
       let canBodyClass = 'can-body-unselected';
       if (isSelected) {
@@ -2037,7 +2082,7 @@
           type="button"
           id="can-card-${escapeHtml(candidate.id)}"
           onclick="handleContestantCanClick('${escapeHtml(candidate.id)}')"
-          class="relative w-full rounded-2xl p-1.5 pt-2 border ${cardClass} transition-all duration-150 flex flex-col items-center cursor-pointer select-none active:scale-95 overflow-hidden text-center"
+          class="relative w-full h-full rounded-2xl p-1.5 pt-2.5 border ${cardClass} transition-all duration-150 flex flex-col items-center justify-center cursor-pointer select-none active:scale-95 overflow-hidden text-center"
         >
           ${bubblesHTML}
 
@@ -2056,27 +2101,24 @@
             </span>
           ` : ''}
 
-          <!-- Compact Metallic Cola Can -->
-          <div class="w-full max-w-[82px] mx-auto flex flex-col items-center relative z-10 ${isOnStage ? 'mt-2' : ''}">
-            <div class="w-3/4 h-1 rounded-t-full can-rim-silver border-b border-black/30"></div>
-            <div class="w-11/12 h-1 ${canBodyClass} rounded-t-sm"></div>
+          <!-- Metallic Cola Can (Equal Height per Row, Auto-scales for Groups) -->
+          <div class="w-full max-w-[96px] mx-auto flex flex-col items-center flex-1 relative z-10 ${isOnStage ? 'mt-3' : ''}">
+            <div class="w-3/4 h-1 rounded-t-full can-rim-silver border-b border-black/30 shrink-0"></div>
+            <div class="w-11/12 h-1 ${canBodyClass} rounded-t-sm shrink-0"></div>
             
-            <div class="w-full rounded ${canBodyClass} px-1 py-1.5 flex flex-col items-center justify-center relative overflow-hidden border-y border-white/15 min-h-[68px]">
+            <div class="w-full flex-1 rounded ${canBodyClass} px-1.5 py-2 flex flex-col items-center justify-center relative overflow-hidden border-y border-white/15 min-h-[76px]">
               <svg viewBox="0 0 100 24" class="absolute inset-x-0 top-0.5 w-full h-3.5 opacity-20 pointer-events-none" preserveAspectRatio="none">
                 <path d="M0,16 C30,2 65,28 100,8 L100,20 C65,34 30,8 0,22 Z" fill="#ffffff"/>
               </svg>
 
-              <span class="text-[9px] font-mono font-bold text-white/85 leading-none mb-0.5">#${escapeHtml(candidate.num)}</span>
-              <div class="font-black text-xs leading-tight line-clamp-1 text-white drop-shadow">
-                ${escapeHtml(candidate.name)}
-              </div>
-              <div class="text-[10px] leading-tight line-clamp-1 mt-0.5 ${isOnStage && !isSelected ? 'text-amber-50/90' : 'text-red-100/75'}">
-                ${escapeHtml(candidate.song)}
+              <span class="text-[9px] font-mono font-bold text-white/85 leading-none mb-1 relative z-10">#${escapeHtml(candidate.num)}</span>
+              <div class="relative z-10 w-full flex flex-col items-center justify-center">
+                ${renderCanLabelHTML(candidate.name, isOnStage, isSelected)}
               </div>
             </div>
 
-            <div class="w-11/12 h-1 ${canBodyClass} rounded-b-sm"></div>
-            <div class="w-3/4 h-1 rounded-b-full can-rim-silver"></div>
+            <div class="w-11/12 h-1 ${canBodyClass} rounded-b-sm shrink-0"></div>
+            <div class="w-3/4 h-1 rounded-b-full can-rim-silver shrink-0"></div>
           </div>
         </button>
       `;
@@ -2198,11 +2240,10 @@
           <div class="space-y-1.5 text-left mb-4">
             ${votedSingers.map((s, idx) => `
               <div class="px-3 py-2 rounded-xl bg-red-950/55 border border-red-800/50 flex items-center justify-between gap-2">
-                <div class="min-w-0 truncate">
+                <div class="min-w-0 leading-snug break-words">
                   <span class="text-[11px] font-mono text-amber-300 mr-1">${idx + 1}.</span>
                   <span class="text-[11px] font-mono text-red-300 mr-1">#${escapeHtml(s.num)}</span>
                   <span class="text-xs font-bold text-white">${escapeHtml(s.name)}</span>
-                  <span class="text-[11px] text-red-200/65 ml-1">《${escapeHtml(s.song)}》</span>
                 </div>
                 <span class="shrink-0 text-[11px] font-bold text-emerald-300">1 票</span>
               </div>
@@ -2239,9 +2280,8 @@
                     <span class="text-[10px] font-black text-cola-gold">台上演唱中</span>
                     <span class="text-[10px] font-mono text-amber-200/90">#${escapeHtml(onStageCandidate.num)}</span>
                   </div>
-                  <div class="text-xs font-black text-white truncate">
+                  <div class="text-xs font-black text-white line-clamp-2 leading-tight break-words">
                     ${escapeHtml(onStageCandidate.name)}
-                    <span class="text-[10px] font-medium text-amber-200/80 ml-0.5">《${escapeHtml(onStageCandidate.song)}》</span>
                   </div>
                 </div>
               </button>
@@ -2275,7 +2315,7 @@
         const isSel = picks.includes(c.id);
         if (appState.filterOnlySelected && !isSel) return false;
         if (!q) return true;
-        return c.num.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || c.song.toLowerCase().includes(q);
+        return c.num.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
       });
 
       document.getElementById('vending-count-label').textContent = `${filteredCandidates.length} / ${appState.candidates.length} 位`;
@@ -2301,9 +2341,9 @@
         const candidate = cid ? appState.candidates.find(c => c.id === cid) : null;
         if (candidate) {
           slotsHTML += `
-            <button type="button" onclick="handleContestantCanClick('${escapeHtml(candidate.id)}')" title="點擊取消選擇" class="relative rounded-lg px-1 py-1.5 bg-red-900/60 border border-red-400/80 hover:bg-red-800/80 cursor-pointer flex flex-col items-center justify-center min-h-[42px] transition group">
+            <button type="button" onclick="handleContestantCanClick('${escapeHtml(candidate.id)}')" title="${escapeHtml(candidate.name)}（點擊取消）" class="relative rounded-lg px-1 py-1.5 bg-red-900/60 border border-red-400/80 hover:bg-red-800/80 cursor-pointer flex flex-col items-center justify-center min-h-[42px] transition group">
               <span class="text-[9px] font-mono text-red-200/90 leading-none">#${escapeHtml(candidate.num)}</span>
-              <span class="text-[11px] font-bold text-white truncate w-full text-center leading-tight mt-0.5">${escapeHtml(candidate.name)}</span>
+              <span class="text-[11px] font-bold text-white truncate w-full text-center leading-tight mt-0.5">${escapeHtml(getShortDisplayName(candidate.name))}</span>
             </button>
           `;
         } else {
@@ -2349,10 +2389,9 @@
       const modalList = document.getElementById('modal-picks-list');
       modalList.innerHTML = selectedSingers.map(s => `
         <div class="px-3 py-2 rounded-xl bg-red-950/55 border border-red-800/50 flex items-center justify-between gap-2">
-          <div class="min-w-0 truncate">
+          <div class="min-w-0 leading-snug break-words">
             <span class="text-[11px] font-mono text-red-300 mr-1">#${escapeHtml(s.num)}</span>
             <span class="text-xs font-bold text-white">${escapeHtml(s.name)}</span>
-            <span class="text-[11px] text-red-200/65 ml-1">${escapeHtml(s.song)}</span>
           </div>
           <span class="shrink-0 text-[11px] font-bold text-red-200">1 票</span>
         </div>
@@ -2609,9 +2648,8 @@
               </span>
               <div class="min-w-0">
                 <div class="text-[11px] font-black text-cola-gold tracking-wide">NOW PERFORMING・台上演唱中</div>
-                <div class="text-sm sm:text-xl font-black text-white truncate">
+                <div class="text-sm sm:text-xl font-black text-white line-clamp-2 leading-tight break-words">
                   #${escapeHtml(liveSinger.num)} ${escapeHtml(liveSinger.name)}
-                  <span class="text-amber-200 font-bold ml-1.5 text-xs sm:text-base">《${escapeHtml(liveSinger.song)}》</span>
                 </div>
               </div>
             </div>
@@ -2695,10 +2733,9 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
                   ${tiedLeaders.map(t => `
-                    <div class="px-4 py-2.5 rounded-2xl bg-black/45 border border-cola-gold/80 min-w-[160px]">
+                    <div class="px-4 py-2.5 rounded-2xl bg-black/45 border border-cola-gold/80 min-w-[160px] max-w-[280px]">
                       <div class="text-[11px] font-mono text-amber-300">#${escapeHtml(t.num)}</div>
-                      <div class="text-xl sm:text-2xl font-black text-white">${escapeHtml(t.name)}</div>
-                      <div class="text-xs text-amber-200/80">《${escapeHtml(t.song)}》</div>
+                      <div class="text-base sm:text-xl font-black text-white break-words leading-snug">${escapeHtml(t.name)}</div>
                       <div class="text-sm font-black text-cola-gold mt-1">${t.votes || 0} 票</div>
                     </div>
                   `).join('')}
@@ -2706,18 +2743,18 @@
               </div>
             `;
           } else {
+            const winnerNameSize = winner.name.length > 14 ? 'text-xl sm:text-2xl leading-snug' : 'text-2xl sm:text-4xl';
             spotlightEl.innerHTML = `
               <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-4 min-w-0">
+                <div class="flex items-center gap-4 min-w-0 flex-1">
                   <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cola-gold to-amber-600 flex items-center justify-center text-3xl shadow-xl border-2 border-white shrink-0">
                     🏆
                   </div>
                   <div class="min-w-0">
                     <div class="text-xs font-black text-cola-gold tracking-wider mb-0.5">BEST POPULARITY WINNER・最佳人氣獎得主</div>
-                    <div class="text-2xl sm:text-4xl font-black text-white truncate">
+                    <div class="${winnerNameSize} font-black text-white break-words">
                       #${escapeHtml(winner.num)} ${escapeHtml(winner.name)}
                     </div>
-                    <div class="text-sm text-amber-200/85 font-bold mt-0.5">《${escapeHtml(winner.song)}》</div>
                   </div>
                 </div>
                 <div class="px-5 py-3 rounded-2xl bg-black/50 border border-cola-gold/70 text-center shrink-0">
@@ -2742,10 +2779,9 @@
                   ${rankIcon}
                 </div>
                 <div class="flex-1 min-w-0">
-                  <div class="flex items-center justify-between gap-2 text-xs mb-1">
-                    <span class="font-bold text-white truncate">
+                  <div class="flex items-start justify-between gap-2 text-xs mb-1">
+                    <span class="font-bold text-white break-words leading-snug">
                       <span class="font-mono text-amber-300/90 mr-1">#${escapeHtml(c.num)}</span>${escapeHtml(c.name)}
-                      <span class="text-red-200/65 font-normal ml-1">《${escapeHtml(c.song)}》</span>
                     </span>
                     <span class="font-mono font-black ${isLeader ? 'text-cola-gold' : 'text-red-200'} shrink-0">${c.votes || 0} 票</span>
                   </div>
@@ -2814,9 +2850,9 @@
         if (currentLive) {
           adminOnStageBox.className = 'px-3.5 py-2.5 rounded-2xl bg-amber-500/20 border border-cola-gold text-xs text-white flex items-center justify-between gap-2 shadow';
           adminOnStageBox.innerHTML = `
-            <span class="truncate font-black">
+            <span class="leading-snug break-words font-black">
               <span class="text-cola-gold mr-1">🎤 亮燈中：</span>
-              #${escapeHtml(currentLive.num)} ${escapeHtml(currentLive.name)}《${escapeHtml(currentLive.song)}》
+              #${escapeHtml(currentLive.num)} ${escapeHtml(currentLive.name)}
             </span>
             <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-cola-gold text-stone-950">LIVE</span>
           `;
@@ -2849,26 +2885,15 @@
               title="點擊修改選手編號"
             />
           </div>
-          <!-- Editable Name -->
-          <div class="col-span-3">
+          <!-- Editable Name / Group Members -->
+          <div class="col-span-6 sm:col-span-7">
             <input 
               type="text" 
               value="${escapeHtml(c.name)}" 
               onchange="updateContestantField('${escapeHtml(c.id)}', 'name', this.value)"
-              placeholder="選手姓名"
+              placeholder="選手姓名或團體成員（多人可用、分隔）"
               class="w-full px-2 py-1.5 rounded-lg bg-[#240d0d] border border-red-900/60 text-white font-bold text-xs focus:outline-none focus:border-cola-gold"
-              title="點擊直接修改選手姓名"
-            />
-          </div>
-          <!-- Editable Song Title -->
-          <div class="col-span-3 sm:col-span-4">
-            <input 
-              type="text" 
-              value="${escapeHtml(c.song)}" 
-              onchange="updateContestantField('${escapeHtml(c.id)}', 'song', this.value)"
-              placeholder="演唱曲目"
-              class="w-full px-2 py-1.5 rounded-lg bg-[#240d0d] border border-red-900/60 text-red-100 text-xs focus:outline-none focus:border-cola-gold"
-              title="點擊直接修改演唱曲目"
+              title="點擊直接修改選手姓名或團體成員"
             />
           </div>
           <!-- Live Spotlight Toggle, Votes & Delete -->
@@ -2909,7 +2934,7 @@
       saveState();
       FirebaseSync.syncConfigOnly();
       renderAllViews();
-      showToast(`🎤 已點亮 #${target.num} ${target.name}《${target.song}》（觀眾手機已同步發亮置頂）`, 'gold');
+      showToast(`🎤 已點亮 #${target.num} ${target.name}（觀眾手機已同步發亮置頂）`, 'gold');
     }
 
     function stepOnStageContestant(delta) {
@@ -2927,7 +2952,7 @@
       saveState();
       FirebaseSync.syncConfigOnly();
       renderAllViews();
-      showToast(`🎤 聚光燈已移至 #${target.num} ${target.name}《${target.song}》`, 'gold');
+      showToast(`🎤 聚光燈已移至 #${target.num} ${target.name}`, 'gold');
     }
 
     function clearOnStageContestant() {
@@ -2976,7 +3001,7 @@
       FirebaseSync.syncCandidateField(cid, field, trimmed);
       renderMobileView();
       renderBigScreenView();
-      showToast(`✏️ 已即時更新選手資料：#${target.num} ${target.name}《${target.song}》`, 'gold');
+      showToast(`✏️ 已即時更新選手資料：#${target.num} ${target.name}`, 'gold');
     }
 
     function toggleBulkImportPanel() {
@@ -2989,16 +3014,12 @@
       const textarea = document.getElementById('bulk-import-textarea');
       if (!textarea) return;
       textarea.value = [
-        '01 王小明 告白氣球',
-        '02 林小美 勇氣',
-        '03 陳大天 演員',
-        '04 張小華 稻香',
-        '05 李小龍 雙截棍',
-        '06 趙小雲 修煉愛情',
-        '07 周小倫 晴天',
-        '08 蔡小依 日不落',
-        '09 孫小燕 遇見',
-        '10 張小韶 隱形的翅膀'
+        '01 王小明',
+        '02 閃電雙人組（林小美、陳大天）',
+        '03 張小華、李小龍、趙小雲、周小倫',
+        '04 蔡小依',
+        '05 超人氣五人團（阿凱、小怡、雅婷、冠宇、佩珊）',
+        '06 孫小燕'
       ].join('\n');
     }
 
@@ -3016,26 +3037,14 @@
 
       const parsedList = [];
       lines.forEach((line, idx) => {
-        const parts = line.split(/[\s,，\t]+/).filter(Boolean);
         let num = '';
-        let name = '';
-        let song = '自選參賽曲';
+        let name = line;
 
-        if (parts.length >= 3 && /^\d+$/.test(parts[0].replace('#', ''))) {
-          num = parts[0].replace('#', '').padStart(2, '0');
-          name = parts[1];
-          song = parts.slice(2).join(' ');
-        } else if (parts.length === 2) {
-          if (/^\d+$/.test(parts[0].replace('#', ''))) {
-            num = parts[0].replace('#', '').padStart(2, '0');
-            name = parts[1];
-          } else {
-            name = parts[0];
-            song = parts[1];
-          }
-        } else if (parts.length >= 1) {
-          name = parts[0];
-          if (parts.length > 1) song = parts.slice(1).join(' ');
+        // If line begins with a number prefix (e.g. "01 王小明" or "#2 團名（甲、乙）"), extract num and keep rest intact for groups
+        const numMatch = line.match(/^#?(\d+)[.\s,，\t]+(.+)$/);
+        if (numMatch) {
+          num = numMatch[1].padStart(2, '0');
+          name = numMatch[2].trim();
         }
 
         if (name) {
@@ -3043,14 +3052,13 @@
             id: 'c_' + Date.now() + '_' + idx,
             num: num || '',
             name,
-            song,
             votes: 0
           });
         }
       });
 
       if (parsedList.length === 0) {
-        showToast('解析失敗，請確認格式為「編號 姓名 歌名」', 'warn');
+        showToast('解析失敗，請確認每行至少有輸入姓名或團名', 'warn');
         return;
       }
 
@@ -3222,11 +3230,9 @@
         return;
       }
       const nameInput = document.getElementById('new-singer-name');
-      const songInput = document.getElementById('new-singer-song');
       const name = nameInput.value.trim();
-      const song = songInput.value.trim();
-      if (!name || !song) {
-        showToast('請輸入選手姓名與參賽歌曲名稱', 'warn');
+      if (!name) {
+        showToast('請輸入選手姓名或團體名稱', 'warn');
         return;
       }
       const nextNum = String(appState.candidates.length + 1).padStart(2, '0');
@@ -3235,15 +3241,13 @@
         id: newId,
         num: nextNum,
         name,
-        song,
         votes: 0
       });
       nameInput.value = '';
-      songInput.value = '';
       saveState();
       FirebaseSync.syncCandidatesOnly();
       renderAllViews();
-      showToast(`✅ 已新增 #${nextNum} ${name}《${song}》！`, 'gold');
+      showToast(`✅ 已新增 #${nextNum} ${name}！`, 'gold');
     }
 
     function deleteContestant(cid) {
