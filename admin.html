@@ -1189,7 +1189,11 @@
     .slot-meta {
       margin-top: 8px;
       text-align: center;
-      min-height: 44px;
+      height: 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
     }
 
     .slot-votes {
@@ -1197,6 +1201,7 @@
       font-weight: 900;
       color: var(--cola-red-dark);
       line-height: 1.2;
+      white-space: nowrap;
     }
 
     .arena-slot.is-center-leader .slot-votes {
@@ -1208,6 +1213,7 @@
       font-weight: 700;
       color: var(--ink-muted);
       margin-top: 2px;
+      white-space: nowrap;
     }
 
     /* 準備開瓶的巨大 CTA 覆蓋層 */
@@ -1826,8 +1832,8 @@
             <div id="arena-panel" class="arena-panel">
               <div class="arena-head">
                 <div>
-                  <h3 id="arena-stage-title" class="arena-stage-title">氣泡集氣中・神秘汽水爭霸戰</h3>
-                  <div id="arena-stage-hint" class="arena-stage-hint">得票越高瓶身越大、汽水越滿！進入倒數後將自動隱藏 QR 碼，只揭曉唯一人氣王。</div>
+                  <h3 id="arena-stage-title" class="arena-stage-title">最佳人氣爭霸戰。全速集氣中</h3>
+                  <div id="arena-stage-hint" class="arena-stage-hint">觀眾請掃描右側 QR 碼領取 5 票；倒數開始後將自動關閉掃碼畫面！</div>
                 </div>
                 <span id="arena-mode-chip" class="arena-mode-chip">最佳人氣獎・選出 1 隊</span>
               </div>
@@ -2751,7 +2757,6 @@
         playPopAndSpraySound();
         const winnerNode = state.arenaNodes.get(winnerId);
         if (winnerNode) {
-          // 強制重排以便重播動畫
           void winnerNode.offsetWidth;
           winnerNode.classList.add("is-popped");
         }
@@ -3147,20 +3152,26 @@
           el["arena-mode-chip"].textContent = `即時 Top ${visibleCount}`;
           el["arena-mode-chip"].classList.remove("is-gold");
         } else {
-          el["arena-stage-title"].textContent = "氣泡集氣中・神秘汽水爭霸戰";
+          el["arena-stage-title"].textContent = "最佳人氣爭霸戰。全速集氣中";
           el["arena-stage-hint"].textContent = "觀眾請掃描右側 QR 碼領取 5 票；倒數開始後將自動關閉掃碼畫面！";
           el["arena-mode-chip"].textContent = "等待倒數開始";
           el["arena-mode-chip"].classList.remove("is-gold");
         }
 
-        // 如果沒有參賽者
+        // 如果尚無參賽者（區分載入中 vs 真的沒有名單）
         if (allRanked.length === 0) {
-          el["bottle-arena"].innerHTML = `<div style="padding:48px 16px;color:#9B837A;font-size:18px;font-weight:900;">尚未建立參賽名單，請先至控台新增組別</div>`;
+          const emptyMsg = (!data.isDemo && !state.candidatesLoaded)
+            ? "正在同步參賽名單，請稍候…"
+            : "尚未建立參賽名單，請先至控台新增組別";
+          el["bottle-arena"].innerHTML = `<div class="arena-empty-msg" style="width:100%;text-align:center;padding:48px 16px;color:#9B837A;font-size:18px;font-weight:900;">${emptyMsg}</div>`;
           state.arenaNodes.clear();
           el["ready-to-pop-bar"].classList.add("hidden");
           el["winner-reveal-banner"].classList.remove("is-visible");
           return;
         }
+
+        // 清除載入中／空名單提示，避免與汽水瓶並排擠到左側
+        el["bottle-arena"].querySelectorAll(".arena-empty-msg").forEach((n) => n.remove());
 
         // 若正要開瓶揭曉且有指定/唯一得主，確保得主坐鎮正中間位置（index 0）
         const topList = allRanked.slice(0, visibleCount);
@@ -3407,7 +3418,7 @@
             ];
 
         const now = Date.now();
-        const durationMs = 11000; // 11 秒快速體驗完整 3 分鐘壓縮感
+        const durationMs = 11000;
         const counts = {};
         sourceList.forEach((c) => { counts[c.id] = 1; });
         const favId = sourceList[0].id;
@@ -3438,14 +3449,12 @@
           if (tNow >= state.demo.endAt) {
             clearInterval(state.demo.interval);
             state.demo.interval = null;
-            // 確保預演必有唯一冠軍
             const sorted = sourceList.map((c) => c.id).sort((a, b) => state.demo.counts[b] - state.demo.counts[a]);
             if (sorted.length > 1 && state.demo.counts[sorted[0]] <= state.demo.counts[sorted[1]]) {
               state.demo.counts[sorted[0]] = state.demo.counts[sorted[1]] + 6;
             }
             state.demo.phase = "CLOSED";
             renderBigScreen();
-            // 自動等待 1 秒高壓抖動後開瓶噴灑！
             const autoPop = setTimeout(() => {
               if (state.demo.active && state.demo.phase === "CLOSED") triggerPopReveal();
             }, 1100);
@@ -3453,7 +3462,6 @@
             return;
           }
 
-          // 模擬觀眾快速送票
           const burst = 1 + Math.floor(Math.random() * 3);
           for (let i = 0; i < burst; i++) {
             const pickRoll = Math.random();
@@ -3504,7 +3512,7 @@
         }
         const now = Date.now();
         const endAt = now + Math.round(n * 60 * 1000);
-        state.qrOverride = null; // 回到自動模式：倒數期間自動關掉 QR 碼！
+        state.qrOverride = null;
         state.autoClosedSentFor = 0;
         resetRevealState();
         try {
@@ -3816,7 +3824,6 @@
       function startMasterTick() {
         clearInterval(state.tickTimer);
         state.tickTimer = setInterval(() => {
-          // 檢查真實倒數歸零是否自動切換 CLOSED（封盤停止收票，停在高壓抖動等待開瓶）
           if (!state.demo.active && state.phase === "OPEN" && state.countdownEnd > 0 && Date.now() >= state.countdownEnd) {
             if (state.autoCloseAtEnd && state.autoClosedSentFor !== state.countdownEnd && state.db) {
               state.autoClosedSentFor = state.countdownEnd;
