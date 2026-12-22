@@ -1,1365 +1,3314 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>雲林好聲音_最佳"人氣"投票所</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#E60012">
+  <title>控台與大螢幕｜雲林好聲音_最佳"人氣"投票所</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <!-- Firebase Realtime Database Web SDK (Compat v10) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <!-- Official LINE LIFF SDK -->
-  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans TC"', 'sans-serif'],
-          },
-          colors: {
-            cola: {
-              dark: '#1f1215',
-              red: '#E61D2B',
-              redLight: '#FF414E',
-              gold: '#F59E0B',
-              line: '#06C755'
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <!-- Firebase Compat SDK（與 index.html 同版本）& QRCodeJS -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 
   <style>
     :root {
-      --header-h: 52px;
+      --cola-red: #E60012;
+      --cola-red-dark: #BA000E;
+      --cola-red-soft: #FFF0F1;
+      --fizz-gold: #F59E0B;
+      --fizz-gold-light: #FEF3C7;
+      --fizz-gold-dark: #B45309;
+      --line-green: #06C755;
+      --line-green-dark: #05A847;
+      --bg-cream: #FFF8F2;
+      --bg-peach: #FFEFE2;
+      --card-white: #FFFFFF;
+      --ink-main: #2B1B17;
+      --ink-sub: #6B534B;
+      --ink-muted: #9B837A;
+      --line-border: #F2DDD2;
+      --shadow-card: 0 8px 20px rgba(190, 42, 24, 0.08);
+      --shadow-pop: 0 12px 28px rgba(230, 0, 18, 0.22);
     }
 
-    body {
-      background-color: #fff6f2;
-      background-image:
-        radial-gradient(circle at 12% 10%, rgba(255, 77, 90, 0.14) 0%, transparent 42%),
-        radial-gradient(circle at 88% 18%, rgba(251, 191, 36, 0.18) 0%, transparent 40%),
-        radial-gradient(circle at 50% 92%, rgba(255, 115, 125, 0.12) 0%, transparent 50%),
-        linear-gradient(180deg, #fff5f2 0%, #ffebe6 48%, #fff8ee 100%);
-      color: #241317;
-      overflow-x: hidden;
+    *, *::before, *::after {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
 
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-track { background: #ffe4e6; }
-    ::-webkit-scrollbar-thumb { background: #fb7185; border-radius: 9999px; }
-
-    /* ================= SLEEK TALL METALLIC SODA CAN STYLES ================= */
-    .can-rim-top {
-      background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 28%, #ffffff 42%, #cbd5e1 68%, #64748b 100%);
-      box-shadow: inset 0 1px 1px rgba(255,255,255,0.9), 0 1px 2px rgba(0,0,0,0.12);
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      color: var(--ink-main);
+      background:
+        radial-gradient(circle at 10% 8%, rgba(255, 224, 178, 0.58) 0%, transparent 42%),
+        radial-gradient(circle at 90% 15%, rgba(255, 198, 198, 0.45) 0%, transparent 38%),
+        linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-peach) 55%, #FFFDF9 100%);
+      background-attachment: fixed;
     }
 
-    .can-rim-bottom {
-      background: linear-gradient(90deg, #64748b 0%, #e2e8f0 30%, #f8fafc 45%, #94a3b8 75%, #475569 100%);
-    }
-
-    /* Unselected: Crisp Chilled Ice-Silver & Ruby Can */
-    .can-body-silver {
-      background: linear-gradient(90deg, #cbd5e1 0%, #f1f5f9 18%, #ffffff 34%, #e2e8f0 56%, #cbd5e1 80%, #94a3b8 100%);
-      box-shadow: inset 0 2px 5px rgba(255,255,255,0.85), inset 0 -2px 5px rgba(100,116,139,0.22);
-    }
-
-    .can-shoulder-silver {
-      background: linear-gradient(90deg, #94a3b8 0%, #e2e8f0 22%, #ffffff 38%, #cbd5e1 68%, #64748b 100%);
-      clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
-    }
-
-    .can-base-silver {
-      background: linear-gradient(90deg, #94a3b8 0%, #e2e8f0 24%, #f8fafc 40%, #cbd5e1 70%, #64748b 100%);
-      clip-path: polygon(0% 0%, 100% 0%, 88% 100%, 12% 100%);
-    }
-
-    /* Selected: Blazing Glossy Classic Coca-Cola Crimson Can */
-    .can-body-red {
-      background: linear-gradient(90deg, #9e0b16 0%, #e61d2b 20%, #ff5a66 35%, #e61d2b 54%, #c41220 82%, #850812 100%);
-      box-shadow: inset 0 2px 6px rgba(255,255,255,0.35), 0 6px 16px rgba(230,29,43,0.32);
-    }
-
-    .can-shoulder-red {
-      background: linear-gradient(90deg, #7f0912 0%, #d91624 22%, #ff757f 38%, #b9121f 70%, #6e060f 100%);
-      clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
-    }
-
-    .can-base-red {
-      background: linear-gradient(90deg, #7f0912 0%, #d91624 24%, #ff6b76 40%, #a60f1a 72%, #6e060f 100%);
-      clip-path: polygon(0% 0%, 100% 0%, 88% 100%, 12% 100%);
-    }
-
-    /* On-Stage Singing: Radiant Festival Gold Trophy Can */
-    .can-body-onstage {
-      background: linear-gradient(90deg, #b45309 0%, #f59e0b 20%, #fef08a 36%, #f59e0b 58%, #d97706 84%, #92400e 100%);
-      box-shadow: inset 0 2px 6px rgba(255,255,255,0.55), 0 6px 18px rgba(245,158,11,0.45);
-    }
-
-    .can-shoulder-onstage {
-      background: linear-gradient(90deg, #92400e 0%, #f59e0b 22%, #fef9c3 38%, #d97706 72%, #78350f 100%);
-      clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
-    }
-
-    .can-base-onstage {
-      background: linear-gradient(90deg, #92400e 0%, #f59e0b 24%, #fef08a 40%, #b45309 74%, #78350f 100%);
-      clip-path: polygon(0% 0%, 100% 0%, 88% 100%, 12% 100%);
-    }
-
-    /* Specular glass streak on every sleek can */
-    .can-gloss {
-      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.42) 50%, transparent 100%);
-    }
-
-    @keyframes canPopShake {
-      0% { transform: scale(1) rotate(0deg); }
-      20% { transform: scale(1.06) rotate(-3deg); }
-      40% { transform: scale(1.06) rotate(3deg); }
-      60% { transform: scale(1.03) rotate(-2deg); }
-      80% { transform: scale(1.01) rotate(1deg); }
-      100% { transform: scale(1) rotate(0deg); }
-    }
-    .animate-can-pop {
-      animation: canPopShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-    }
-
-    @keyframes spotlightPulse {
-      0%, 100% {
-        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.9), 0 8px 20px rgba(245, 158, 11, 0.35);
-      }
-      50% {
-        box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.95), 0 10px 28px rgba(245, 158, 11, 0.55);
-      }
-    }
-    .can-on-stage-glow {
-      animation: spotlightPulse 1.5s ease-in-out infinite;
-    }
-
-    @keyframes stageMicBounce {
-      0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-2px) scale(1.08); }
-    }
-    .animate-mic-live {
-      animation: stageMicBounce 1.1s ease-in-out infinite;
-    }
-
-    @keyframes riseBubble {
-      0% { transform: translateY(100%) scale(0.5); opacity: 0; }
-      30% { opacity: 0.9; }
-      100% { transform: translateY(-130%) scale(1.15); opacity: 0; }
-    }
-    .card-bubble {
-      position: absolute;
-      bottom: 8px;
-      border-radius: 9999px;
+    /* 背景漂浮氣泡（與 index.html 一致） */
+    .bubble-bg {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
       pointer-events: none;
-      animation: riseBubble 2.3s infinite ease-in;
+      z-index: 0;
     }
 
-    .cooler-glass {
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+    .bubble {
+      position: absolute;
+      bottom: -80px;
+      border-radius: 999px;
+      animation: floatUp linear infinite;
+      opacity: 0.42;
     }
 
-    .pb-safe {
-      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    .bubble.b1 { left: 6%;  width: 24px; height: 24px; background: rgba(255, 255, 255, 0.88); animation-duration: 14s; }
+    .bubble.b2 { left: 21%; width: 15px; height: 15px; background: rgba(245, 158, 11, 0.35);  animation-duration: 11s; animation-delay: -3s; }
+    .bubble.b3 { left: 40%; width: 30px; height: 30px; background: rgba(230, 0, 18, 0.11);   animation-duration: 17s; animation-delay: -7s; }
+    .bubble.b4 { left: 62%; width: 18px; height: 18px; background: rgba(255, 255, 255, 0.9); animation-duration: 13s; animation-delay: -2s; }
+    .bubble.b5 { left: 80%; width: 26px; height: 26px; background: rgba(245, 158, 11, 0.28); animation-duration: 15s; animation-delay: -9s; }
+    .bubble.b6 { left: 93%; width: 14px; height: 14px; background: rgba(230, 0, 18, 0.15);   animation-duration: 10s; animation-delay: -5s; }
+
+    @keyframes floatUp {
+      0%   { transform: translateY(0) translateX(0); opacity: 0; }
+      15%  { opacity: 0.48; }
+      85%  { opacity: 0.36; }
+      100% { transform: translateY(-115vh) translateX(16px); opacity: 0; }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 頂部經典可樂紅頁首 */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(135deg, #F51223 0%, var(--cola-red) 55%, var(--cola-red-dark) 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 16px rgba(186, 0, 14, 0.2);
+      padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+    }
+
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.2;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+
+    .brand-meta {
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.94);
+    }
+
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 10.5px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .phase-pill.is-open {
+      background: #FFF7CC;
+      color: #9A3412;
+      border-color: #FCD34D;
+    }
+
+    .phase-pill.is-closed {
+      background: rgba(43, 27, 23, 0.62);
+      color: #FEF3C7;
+      border-color: rgba(253, 224, 71, 0.45);
+    }
+
+    .net-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .net-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FCD34D;
+    }
+
+    .net-dot.online { background: #4ADE80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.85); }
+    .net-dot.offline { background: #FB923C; }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .live-pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.16);
+      padding: 4px;
+      border-radius: 999px;
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.9);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .nav-tab:hover { background: rgba(255, 255, 255, 0.14); }
+    .nav-tab.active {
+      background: #FFFFFF;
+      color: var(--cola-red-dark);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    .btn-icon-round {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .btn-icon-round:active { transform: scale(0.92); }
+
+    /* 主容器 */
+    .main-container {
+      flex: 1;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+    }
+
+    .main-container.screen-mode {
+      max-width: none;
+      padding: 0;
+    }
+
+    /* 通用白卡 */
+    .card {
+      background: var(--card-white);
+      border: 1.5px solid var(--line-border);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      padding: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ink-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--ink-sub);
+      line-height: 1.5;
+    }
+
+    /* KPI 列 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 760px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .kpi-card {
+      background: var(--card-white);
+      border: 1.5px solid var(--line-border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-card);
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-sub);
+    }
+
+    .kpi-value {
+      margin-top: 4px;
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--cola-red-dark);
+      line-height: 1.15;
+    }
+
+    .kpi-note {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* 控台雙欄格線 */
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 980px) {
+      .admin-grid {
+        grid-template-columns: minmax(340px, 400px) 1fr;
+      }
+    }
+
+    .stack-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 三階段總控按鈕 */
+    .phase-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .btn-phase {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--line-border);
+      background: #FFF9F5;
+      color: var(--ink-main);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 900;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s ease;
+    }
+
+    .btn-phase:hover { border-color: #FDBA74; background: #FFF7ED; }
+    .btn-phase small { display: block; font-size: 11px; font-weight: 700; color: var(--ink-sub); margin-top: 2px; }
+
+    .btn-phase.active-prepare {
+      background: #FEF3C7;
+      border-color: #F59E0B;
+      color: #78350F;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.22);
+    }
+
+    .btn-phase.active-open {
+      background: linear-gradient(135deg, #F51223 0%, var(--cola-red) 100%);
+      border-color: var(--cola-red-dark);
+      color: #FFFFFF;
+      box-shadow: var(--shadow-pop);
+    }
+    .btn-phase.active-open small { color: rgba(255, 255, 255, 0.9); }
+
+    .btn-phase.active-closed {
+      background: #2B1B17;
+      border-color: #2B1B17;
+      color: #FEF3C7;
+      box-shadow: 0 6px 16px rgba(43, 27, 23, 0.28);
+    }
+    .btn-phase.active-closed small { color: rgba(254, 243, 199, 0.8); }
+
+    /* 通用按鈕與輸入框 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-red {
+      background: linear-gradient(180deg, #F51223 0%, var(--cola-red) 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(230, 0, 18, 0.24);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #FBBF24 0%, #F59E0B 100%);
+      color: #451A03;
+      box-shadow: 0 4px 10px rgba(245, 158, 11, 0.25);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #10D661 0%, var(--line-green) 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(6, 199, 85, 0.25);
+    }
+
+    .btn-soft {
+      background: #FFF7ED;
+      border-color: #FED7AA;
+      color: #9A3412;
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      border-color: var(--line-border);
+      color: var(--ink-main);
+    }
+
+    .btn-danger {
+      background: #FEF2F2;
+      border-color: #FCA5A5;
+      color: #B91C1C;
+    }
+
+    .btn-danger.armed {
+      background: #DC2626;
+      border-color: #B91C1C;
+      color: #FFFFFF;
+    }
+
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+
+    .input, .textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1.5px solid var(--line-border);
+      background: #FFFCFA;
+      color: var(--ink-main);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus, .textarea:focus {
+      border-color: var(--cola-red);
+      box-shadow: 0 0 0 3px rgba(230, 0, 18, 0.12);
+      background: #FFFFFF;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 82px;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+
+    /* 台上演唱聚光卡片 */
+    .onstage-control-box {
+      background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+      border: 2px solid #F59E0B;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .onstage-current-name {
+      font-size: 16px;
+      font-weight: 900;
+      color: #78350F;
+      word-break: break-word;
+    }
+
+    .row-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    /* 倒數計時 */
+    .cd-display {
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: #FFF7ED;
+      border: 1px dashed #FDBA74;
+      color: #9A3412;
+      font-size: 14px;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    /* QR 預覽框 */
+    .qr-preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 14px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #FFF5F5 0%, #FFF8F2 100%);
+      border: 1.5px solid #FBD0D3;
+    }
+
+    .qr-box {
+      width: 196px;
+      height: 196px;
+      padding: 10px;
+      background: #FFFFFF;
+      border-radius: 14px;
+      border: 2px solid #F2DDD2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(43, 27, 23, 0.08);
+    }
+
+    .qr-box img, .qr-box canvas {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+
+    /* 選手管理區 */
+    .add-row {
+      display: grid;
+      grid-template-columns: 78px 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 520px) {
+      .add-row {
+        grid-template-columns: 74px 1fr;
+      }
+      .add-row .btn { grid-column: 1 / -1; }
+    }
+
+    .bulk-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #FFF9F5;
+      border: 1.5px dashed #EED5C8;
+    }
+
+    .candidate-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 14px 0 10px;
+    }
+
+    .candidate-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cand-row {
+      display: grid;
+      grid-template-columns: 58px 62px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 14px;
+      border: 1.5px solid #F4E2D8;
+      background: #FFFFFF;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .cand-row.is-onstage {
+      background: linear-gradient(90deg, #FFFBEB 0%, #FEF3C7 100%);
+      border-color: #F59E0B;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+    }
+
+    @media (max-width: 680px) {
+      .cand-row {
+        grid-template-columns: 54px 60px 1fr;
+      }
+      .cand-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+      }
+    }
+
+    .order-btns {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .btn-order {
+      width: 26px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--line-border);
+      background: #FFF9F5;
+      color: var(--ink-main);
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .btn-order:hover:not(:disabled) { border-color: var(--cola-red); color: var(--cola-red); }
+    .btn-order:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .cand-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .vote-count-badge {
+      min-width: 58px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--cola-red-soft);
+      border: 1px solid #FCA5A5;
+      color: var(--cola-red-dark);
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* 投票紀錄表格 */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+      border: 1.5px solid var(--line-border);
+      border-radius: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 560px;
+    }
+
+    th, td {
+      padding: 9px 11px;
+      border-bottom: 1px solid #F7E8DF;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #FFF6F0;
+      color: var(--ink-sub);
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    /* =========================================================
+     * 舞台大螢幕投影視圖（同款明亮夏日音樂祭風格）
+     * ========================================================= */
+    .screen-shell {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 24px 28px;
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .screen-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #F51223 0%, var(--cola-red) 58%, var(--cola-red-dark) 100%);
+      color: #FFFFFF;
+      box-shadow: 0 10px 26px rgba(186, 0, 14, 0.24);
+      margin-bottom: 16px;
+    }
+
+    .screen-title {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.16);
+    }
+
+    .screen-stats-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .screen-stat-chip {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 14px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .screen-stat-chip strong {
+      color: #FEF08A;
+      font-size: 17px;
+      margin: 0 2px;
+    }
+
+    .screen-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-screen-tool {
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-screen-tool:hover { background: rgba(255, 255, 255, 0.28); }
+    .btn-screen-tool.active {
+      background: #FEF08A;
+      border-color: #FACC15;
+      color: #78350F;
+    }
+
+    .screen-onstage-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 11px 18px;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #FFF3B0 0%, #FDE047 50%, #FCD34D 100%);
+      border: 2px solid #F59E0B;
+      color: #451A03;
+      font-size: clamp(18px, 2.2vw, 24px);
+      font-weight: 900;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25);
+      margin-bottom: 16px;
+    }
+
+    /* 盲盒階段佈局 */
+    .blind-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: stretch;
+      flex: 1;
+    }
+
+    @media (min-width: 1020px) {
+      .blind-layout {
+        grid-template-columns: 1fr 310px;
+      }
+    }
+
+    .blind-board {
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid var(--line-border);
+      border-radius: 26px;
+      box-shadow: var(--shadow-card);
+      padding: 20px;
+    }
+
+    .blind-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 680px) {
+      .blind-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .blind-card {
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFF4EC 100%);
+      border: 2px solid #F4DDD0;
+      border-radius: 22px;
+      padding: 16px 10px 14px;
+      text-align: center;
+      box-shadow: 0 8px 18px rgba(190, 42, 24, 0.08);
+    }
+
+    .blind-card.rank-1 {
+      background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%);
+      border-color: #F59E0B;
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.28);
+    }
+
+    .blind-bottle-wrap {
+      width: 66px;
+      height: 132px;
+      margin: 6px auto 8px;
+      animation: bottleShake 2.6s ease-in-out infinite;
+    }
+
+    .blind-card.rank-2 .blind-bottle-wrap { animation-delay: -0.4s; }
+    .blind-card.rank-3 .blind-bottle-wrap { animation-delay: -0.8s; }
+    .blind-card.rank-4 .blind-bottle-wrap { animation-delay: -1.2s; }
+
+    .blind-bottle-wrap svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 6px 8px rgba(43, 27, 23, 0.2));
+    }
+
+    @keyframes bottleShake {
+      0%, 82%, 100% { transform: rotate(0deg); }
+      86%           { transform: rotate(-4deg); }
+      91%           { transform: rotate(4deg); }
+      96%           { transform: rotate(-2deg); }
+    }
+
+    .blind-rank-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--cola-red);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .blind-card.rank-1 .blind-rank-pill {
+      background: #B45309;
+    }
+
+    .blind-votes {
+      margin-top: 6px;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--cola-red-dark);
+    }
+
+    .screen-qr-card {
+      background: var(--card-white);
+      border: 2.5px solid #F9C6C9;
+      border-radius: 26px;
+      box-shadow: var(--shadow-card);
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .screen-qr-box {
+      width: 230px;
+      height: 230px;
+      padding: 12px;
+      border-radius: 18px;
+      background: #FFFFFF;
+      border: 3px solid var(--cola-red);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 12px 0;
+      box-shadow: 0 8px 20px rgba(230, 0, 18, 0.14);
+    }
+
+    .screen-qr-box img, .screen-qr-box canvas {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+
+    /* 揭曉階段佈局 */
+    .reveal-spotlight {
+      background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 48%, #FFE8E9 100%);
+      border: 3px solid #F59E0B;
+      border-radius: 28px;
+      box-shadow: 0 14px 32px rgba(217, 119, 6, 0.22);
+      padding: 26px 24px;
+      text-align: center;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .spotlight-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: var(--cola-red);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: 0 4px 12px rgba(230, 0, 18, 0.28);
+      margin-bottom: 12px;
+    }
+
+    .spotlight-kicker.is-tie {
+      background: #B45309;
+    }
+
+    .winners-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+
+    .winner-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 210px;
+    }
+
+    .winner-bottle {
+      width: 96px;
+      height: 194px;
+      margin-bottom: 10px;
+      animation: bobbing 2.8s ease-in-out infinite;
+    }
+
+    .winner-bottle svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 10px 16px rgba(180, 83, 9, 0.34));
+    }
+
+    @keyframes bobbing {
+      0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+      50%      { transform: translateY(-7px) rotate(1.5deg); }
+    }
+
+    .winner-name {
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 900;
+      color: #2B1B17;
+      line-height: 1.25;
+      max-width: 520px;
+    }
+
+    .winner-members {
+      font-size: 15px;
+      font-weight: 700;
+      color: #6B534B;
+      margin-top: 4px;
+      max-width: 480px;
+    }
+
+    .winner-votes {
+      margin-top: 10px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 2px solid #F59E0B;
+      color: var(--cola-red-dark);
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .ranking-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid var(--line-border);
+      border-radius: 26px;
+      box-shadow: var(--shadow-card);
+      padding: 20px 22px;
+    }
+
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .rank-row {
+      display: grid;
+      grid-template-columns: 52px 58px minmax(120px, 1.3fr) minmax(120px, 1.5fr) 86px;
+      gap: 12px;
+      align-items: center;
+      padding: 11px 14px;
+      border-radius: 16px;
+      background: #FFF9F5;
+      border: 1.5px solid #F4DDD0;
+    }
+
+    .rank-row.is-top {
+      background: linear-gradient(90deg, #FFFBEB 0%, #FFEFE2 100%);
+      border-color: #F59E0B;
+    }
+
+    @media (max-width: 720px) {
+      .rank-row {
+        grid-template-columns: 42px 50px 1fr 70px;
+      }
+      .rank-bar-track {
+        display: none;
+      }
+    }
+
+    .rank-medal {
+      font-size: 20px;
+      font-weight: 900;
+      text-align: center;
+      color: var(--ink-sub);
+    }
+
+    .rank-num {
+      padding: 4px 6px;
+      border-radius: 10px;
+      background: var(--cola-red);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .rank-name {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ink-main);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .rank-name small {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      margin-top: 2px;
+    }
+
+    .rank-bar-track {
+      height: 16px;
+      border-radius: 999px;
+      background: #F4E2D8;
+      overflow: hidden;
+    }
+
+    .rank-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #FF5A5F 0%, var(--cola-red) 100%);
+      transition: width 0.5s ease;
+    }
+
+    .rank-row.is-top .rank-bar-fill {
+      background: linear-gradient(90deg, #F59E0B 0%, var(--cola-red) 100%);
+    }
+
+    .rank-votes {
+      text-align: right;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--cola-red-dark);
+      white-space: nowrap;
+    }
+
+    /* 雲端與防灌票分頁 */
+    .cloud-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .cloud-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .info-kv {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #FFF9F5;
+      border: 1px solid var(--line-border);
+      margin-bottom: 8px;
+    }
+
+    .info-kv-label {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--ink-sub);
+    }
+
+    .info-kv-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-main);
+      word-break: break-all;
+      margin-top: 2px;
+    }
+
+    .checklist {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--ink-main);
+    }
+
+    .code-pre {
+      margin: 10px 0 0;
+      padding: 14px;
+      border-radius: 14px;
+      background: #2B1B17;
+      color: #FEF3C7;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 360px;
+    }
+
+    .note-box {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: #FFF7ED;
+      border: 1px solid #FDBA74;
+      color: #9A3412;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    /* 吐司與彩花 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 95;
+      max-width: min(92vw, 440px);
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(43, 27, 23, 0.94);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 85;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -16px;
+      width: 10px;
+      height: 15px;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(680deg); opacity: 0.15; }
+    }
+
+    .hidden { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bubble, .blind-bottle-wrap, .winner-bottle, .confetti-piece {
+        animation: none !important;
+      }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-cola-red selection:text-white relative">
+<body>
+  <!-- 全站共用 SVG 曲線瓶漸層與裁切定義（與 index.html 一致） -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="bottleBodyClip">
+        <path d="M23.5 15 L36.5 15 C36.5 24 37.8 30 41.5 37 C45.8 45 49.5 49 49.5 56 C49.5 65 44 72 44 80 C44 88 48.5 94 48.5 102 C48.5 110 46 114.5 41 116 Q30 119.5 19 116 C14 114.5 11.5 110 11.5 102 C11.5 94 16 88 16 80 C16 72 10.5 65 10.5 56 C10.5 49 14.2 45 18.5 37 C22.2 30 23.5 24 23.5 15 Z"/>
+      </clipPath>
 
-  <!-- Background Rising Soda Bubbles -->
-  <canvas id="fizz-bg-canvas" class="fixed inset-0 pointer-events-none z-0 opacity-75"></canvas>
+      <linearGradient id="bottleCapSilver" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#9CA3AF"/>
+        <stop offset="28%" stop-color="#F9FAFB"/>
+        <stop offset="56%" stop-color="#D1D5DB"/>
+        <stop offset="82%" stop-color="#FFFFFF"/>
+        <stop offset="100%" stop-color="#6B7280"/>
+      </linearGradient>
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 w-11/12 max-w-sm pointer-events-none"></div>
+      <linearGradient id="bottleCapRed" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#9E000C"/>
+        <stop offset="28%" stop-color="#FF5B66"/>
+        <stop offset="56%" stop-color="#E60012"/>
+        <stop offset="82%" stop-color="#FF2938"/>
+        <stop offset="100%" stop-color="#7F000A"/>
+      </linearGradient>
 
-  <!-- ================= VIBRANT FESTIVAL HEADER ================= -->
-  <header id="app-header" class="sticky top-0 z-40 bg-gradient-to-r from-[#E61D2B] via-[#DC1827] to-[#C81220] border-b border-white/25 shadow-lg shadow-rose-300/40">
-    <div class="max-w-md mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-md shrink-0 ring-2 ring-amber-300/90">
-          <i class="fa-solid fa-microphone-lines text-cola-red text-sm"></i>
-        </div>
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="font-black tracking-tight text-[13px] sm:text-sm text-white leading-tight drop-shadow-sm truncate">雲林好聲音_最佳"人氣"投票所</span>
-          <span id="nav-phase-pill" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-white/95 text-cola-red shadow-sm shrink-0">
-            連線中
-          </span>
-        </div>
-      </div>
+      <linearGradient id="bottleCapGold" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#92400E"/>
+        <stop offset="28%" stop-color="#FEF08A"/>
+        <stop offset="56%" stop-color="#F59E0B"/>
+        <stop offset="82%" stop-color="#FDE047"/>
+        <stop offset="100%" stop-color="#78350F"/>
+      </linearGradient>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <span id="conn-dot" title="雲端同步狀態" class="w-2.5 h-2.5 rounded-full bg-amber-300 ring-2 ring-white/70 animate-pulse"></span>
-        <button type="button" onclick="toggleSoundMute()" id="sound-toggle-btn" title="切換開罐氣泡音效" class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 border border-white/30 text-xs flex items-center justify-center transition">
-          <i id="sound-icon" class="fa-solid fa-volume-high text-amber-200"></i>
-        </button>
-      </div>
-    </div>
-  </header>
+      <linearGradient id="bottleGradGlass" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#CBD5E1"/>
+        <stop offset="20%" stop-color="#FFFFFF"/>
+        <stop offset="48%" stop-color="#F8FAFC"/>
+        <stop offset="76%" stop-color="#E2E8F0"/>
+        <stop offset="100%" stop-color="#94A3B8"/>
+      </linearGradient>
 
-  <!-- ================= PURE AUDIENCE VOTING MAIN VIEW ================= -->
-  <main class="flex-1 relative z-10 w-full max-w-md mx-auto pb-40 pt-3 px-3">
+      <linearGradient id="bottleGradRed" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#9E000C"/>
+        <stop offset="22%" stop-color="#FF3342"/>
+        <stop offset="50%" stop-color="#E60012"/>
+        <stop offset="78%" stop-color="#C80010"/>
+        <stop offset="100%" stop-color="#7A0009"/>
+      </linearGradient>
 
-    <!-- Strict LINE Login Gate (Default visible until LINE login succeeds) -->
-    <div id="line-auth-gate" class="mb-4">
-      <div class="rounded-3xl bg-white border-2 border-[#06C755]/35 p-7 text-center shadow-xl shadow-rose-200/60 space-y-4">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-[#06C755]/15 border border-[#06C755]/40 flex items-center justify-center text-[#06C755] text-3xl">
-          <i class="fa-brands fa-line animate-pulse"></i>
-        </div>
-        <div>
-          <h3 class="text-lg font-black text-stone-900">正在驗證您的 LINE 帳號...</h3>
-          <p class="text-xs text-stone-500 mt-1">請稍候，驗證完成後即可領取 5 罐人氣可樂！</p>
-        </div>
-        <div class="flex justify-center pt-1">
-          <span class="w-6 h-6 rounded-full border-2 border-[#06C755] border-t-transparent animate-spin"></span>
-        </div>
-      </div>
-    </div>
+      <linearGradient id="bottleGradGold" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#B45309"/>
+        <stop offset="22%" stop-color="#FEF08A"/>
+        <stop offset="50%" stop-color="#FBBF24"/>
+        <stop offset="78%" stop-color="#F59E0B"/>
+        <stop offset="100%" stop-color="#92400E"/>
+      </linearGradient>
 
-    <!-- Authenticated Audience Identity Strip -->
-    <div id="identity-strip" class="hidden items-center justify-between gap-2 px-3 py-2 mb-2.5 rounded-2xl bg-white border border-emerald-200 shadow-sm shadow-emerald-100/70">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div id="line-user-avatar" class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#06C755] to-emerald-400 flex items-center justify-center text-white font-black text-xs shrink-0 ring-2 ring-emerald-200 overflow-hidden shadow-sm">
-          L
-        </div>
-        <div class="min-w-0 leading-tight">
-          <div id="line-user-name" class="font-black text-xs text-stone-900 truncate">LINE 觀眾</div>
-          <div id="line-user-status-text" class="text-[10px] font-bold text-emerald-600 truncate">已驗證 LINE 帳號 • 每人 5 票（同分均權）</div>
-        </div>
-      </div>
-    </div>
+      <linearGradient id="bottleGradMystery" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#3B1D1A"/>
+        <stop offset="24%" stop-color="#7C2D12"/>
+        <stop offset="52%" stop-color="#5C1618"/>
+        <stop offset="78%" stop-color="#451A03"/>
+        <stop offset="100%" stop-color="#271210"/>
+      </linearGradient>
 
-    <!-- Compact Stage Status Strip -->
-    <div id="stage-banner" class="hidden rounded-2xl px-3.5 py-2 mb-2.5 border text-xs font-medium shadow-sm transition-all"></div>
+      <linearGradient id="bottleGradShine" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+        <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.5"/>
+        <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0.1"/>
+        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+  </svg>
 
-    <!-- Submitted Receipt Card (Shown only after current LINE user has voted) -->
-    <div id="voted-receipt" class="hidden mb-4 rounded-3xl bg-white border-2 border-rose-200 p-5 shadow-xl shadow-rose-200/60 text-center"></div>
+  <!-- 漂浮氣泡背景 -->
+  <div class="bubble-bg" aria-hidden="true">
+    <span class="bubble b1"></span>
+    <span class="bubble b2"></span>
+    <span class="bubble b3"></span>
+    <span class="bubble b4"></span>
+    <span class="bubble b5"></span>
+    <span class="bubble b6"></span>
+  </div>
 
-    <!-- Vending Machine Voting Area -->
-    <div id="vending-area" class="hidden">
-      <!-- Sticky Spotlight + Clean Filter Row (Search Removed) -->
-      <div class="sticky z-30 py-1.5 backdrop-blur-md space-y-2 mb-2 rounded-b-2xl" style="top: var(--header-h, 52px); background: rgba(255, 245, 242, 0.9);">
-        <div id="now-singing-spotlight" class="hidden"></div>
-
-        <div class="flex items-center justify-between gap-2 px-0.5">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold text-rose-900/80 min-w-0">
-            <span class="truncate">點選可樂罐投票（5 票不重複）</span>
-            <span id="vending-count-label" class="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 shrink-0">載入中</span>
+  <div class="app-shell">
+    <!-- 控台頁首（切到舞台大螢幕時自動隱藏以利投影） -->
+    <header id="app-header" class="app-header">
+      <div class="header-inner">
+        <div class="brand-group">
+          <div class="brand-badge" aria-hidden="true">🥤</div>
+          <div>
+            <h1 class="brand-title">雲林好聲音_最佳"人氣"投票所</h1>
+            <div class="brand-meta">
+              <span>工作人員控台</span>
+              <span id="header-phase-badge" class="phase-pill">預選冰鎮中</span>
+              <span class="net-status">
+                <span id="net-dot" class="net-dot"></span>
+                <span id="net-label">連線中</span>
+              </span>
+            </div>
           </div>
-          <button
-            type="button"
-            id="filter-selected-btn"
-            onclick="toggleFilterOnlySelected()"
-            class="shrink-0 px-3 py-1.5 rounded-full bg-white border border-rose-200 text-xs font-black text-rose-700 shadow-sm hover:border-cola-red transition whitespace-nowrap"
-          >
-            <span id="filter-btn-label">已選 0/5</span>
-          </button>
+        </div>
+
+        <div class="header-right">
+          <span class="live-pill">已投 <span id="header-voter-count">0</span> 人 / <span id="header-vote-count">0</span> 票</span>
+          <nav class="nav-tabs" aria-label="控台切換">
+            <button id="tab-admin" class="nav-tab active" type="button">🎛️ 控台管理</button>
+            <button id="tab-screen" class="nav-tab" type="button">📺 舞台大螢幕</button>
+            <button id="tab-cloud" class="nav-tab" type="button">🔐 雲端與防灌票</button>
+          </nav>
+          <button id="btn-sound" class="btn-icon-round" type="button" aria-label="切換音效">🔊</button>
         </div>
       </div>
+    </header>
 
-      <!-- 3-Column Contestant Sleek Cola Can Grid -->
-      <div id="contestants-grid" class="grid grid-cols-3 gap-2.5 items-stretch"></div>
-    </div>
-
-    <!-- Subtle Audience Footer -->
-    <div class="mt-8 pt-3 border-t border-rose-200/70 text-center text-[10px] font-medium text-rose-900/45">
-      雲林好聲音_最佳"人氣"投票所（每人限投 1 次・共 5 票）
-    </div>
-  </main>
-
-  <!-- ================= SLIM BOTTOM STICKY 5-VOTE TRAY ================= -->
-  <div id="bottom-cooler-bar" class="hidden fixed bottom-0 left-0 right-0 z-40 cooler-glass border-t-2 border-rose-200/90 shadow-[0_-8px_28px_rgba(230,29,43,0.14)]">
-    <div class="max-w-md mx-auto px-3 pt-2 pb-safe">
-      <div class="flex items-center justify-between mb-1.5 px-0.5">
-        <span class="text-[11px] font-black text-stone-700 flex items-center gap-1">
-          <i class="fa-solid fa-basket-shopping text-cola-red text-[10px]"></i>
-          <span>已選人氣選手</span>
-        </span>
-        <span id="cooler-count-badge" class="text-[11px] font-mono font-black text-cola-red">0 / 5 票</span>
-      </div>
-
-      <div id="cooler-slots-container" class="grid grid-cols-5 gap-1.5 mb-2.5"></div>
-
-      <button
-        type="button"
-        id="submit-btn"
-        onclick="handleOpenConfirmModal()"
-        class="w-full py-3 px-4 rounded-xl font-black text-sm tracking-wide transition-all flex items-center justify-center gap-2"
-      ></button>
-    </div>
-  </div>
-
-  <!-- ================= CONFIRM BALLOT SUBMISSION MODAL ================= -->
-  <div id="confirm-submit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/60 backdrop-blur-sm p-4">
-    <div class="w-full max-w-sm rounded-3xl bg-white border-2 border-amber-300 p-5 shadow-2xl">
-      <div class="text-center mb-3">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-rose-100 to-amber-100 border border-amber-300 flex items-center justify-center text-2xl mb-2 shadow-sm">
-          🥤
+    <main id="main-container" class="main-container">
+      <!-- ==================== 1. 控台管理 ==================== -->
+      <section id="view-admin">
+        <!-- KPI 總覽 -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">已投票觀眾人數</div>
+            <div id="kpi-voters" class="kpi-value">0</div>
+            <div class="kpi-note">依 LINE 帳號去重統計</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">累計有效票數</div>
+            <div id="kpi-votes" class="kpi-value">0</div>
+            <div class="kpi-note">每人 5 票均權（1 瓶 = 1 票）</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">參賽組別總數</div>
+            <div id="kpi-candidates" class="kpi-value">0</div>
+            <div class="kpi-note">支援單人與團體成員</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">目前投票階段</div>
+            <div id="kpi-phase-text" class="kpi-value" style="font-size:20px;">預選冰鎮中</div>
+            <div id="kpi-phase-sub" class="kpi-note">觀眾可先預選，暫不可送出</div>
+          </div>
         </div>
-        <h3 class="text-base font-black text-stone-900">確認送出這 5 票？</h3>
-        <p class="text-xs text-stone-500 mt-0.5">送出後將立即計入人氣票數並鎖定，無法更改。</p>
-      </div>
 
-      <div id="modal-picks-list" class="space-y-1.5 mb-4 max-h-64 overflow-y-auto pr-1"></div>
+        <div class="admin-grid">
+          <!-- 左欄：總控 / 倒數 / 演唱中亮燈 / QR 海報 -->
+          <div class="stack-col">
+            <!-- 三階段總控 -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">🚦 投票階段總控</h2>
+                  <p class="card-sub">即時同步至所有觀眾手機與舞台大螢幕。</p>
+                </div>
+                <button id="btn-quick-screen" class="btn btn-gold btn-sm" type="button">📺 開啟大螢幕</button>
+              </div>
+              <div class="phase-btn-grid">
+                <button id="btn-phase-prepare" class="btn-phase" type="button">
+                  <span>🧊 預選冰鎮中<small>觀眾可瀏覽並先選好 5 瓶，暫停送出</small></span>
+                  <span>PREPARE</span>
+                </button>
+                <button id="btn-phase-open" class="btn-phase" type="button">
+                  <span>🔥 正式開放投票<small>解鎖送出按鈕（符合防灌票開放條件）</small></span>
+                  <span>OPEN</span>
+                </button>
+                <button id="btn-phase-closed" class="btn-phase" type="button">
+                  <span>🏆 已截止・揭曉排行<small>鎖住新選票，大螢幕揭曉最佳人氣王</small></span>
+                  <span>CLOSED</span>
+                </button>
+              </div>
+            </div>
 
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" id="modal-cancel-btn" onclick="closeConfirmModal()" class="py-2.5 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold text-xs transition">
-          返回調整
-        </button>
-        <button type="button" id="modal-confirm-btn" onclick="executeFinalVoteSubmit()" class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#FF2D3B] to-[#C81220] hover:brightness-110 text-white font-black text-xs shadow-lg shadow-red-400/40 transition flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-check"></i>
-          <span>確認送出</span>
-        </button>
-      </div>
-    </div>
+            <!-- 倒數計時控制 -->
+            <div class="card">
+              <h2 class="card-title">⏳ 投票倒數計時</h2>
+              <p class="card-sub" style="margin-bottom:10px;">只在「開放投票中」顯示於觀眾手機與大螢幕。</p>
+              <div id="admin-countdown-display" class="cd-display">未設定倒數計時</div>
+              <div class="row-wrap" style="margin-bottom:8px;">
+                <button id="btn-cd-3" class="btn btn-soft btn-sm" type="button">設為 3 分鐘</button>
+                <button id="btn-cd-5" class="btn btn-soft btn-sm" type="button">設為 5 分鐘</button>
+                <button id="btn-cd-10" class="btn btn-soft btn-sm" type="button">設為 10 分鐘</button>
+                <button id="btn-cd-clear" class="btn btn-outline btn-sm" type="button">清除</button>
+              </div>
+              <div class="row-wrap">
+                <input id="input-countdown-mins" class="input" type="number" min="1" max="120" value="5" style="width:92px;" aria-label="自訂分鐘">
+                <span style="font-size:12.5px;font-weight:700;color:#6B534B;">分鐘</span>
+                <button id="btn-cd-custom" class="btn btn-red btn-sm" type="button">開始倒數</button>
+              </div>
+            </div>
+
+            <!-- 台上演唱中聚光燈 -->
+            <div class="card">
+              <h2 class="card-title">🎤 台上演唱中聚光燈</h2>
+              <p class="card-sub" style="margin-bottom:10px;">亮燈後，觀眾手機頂端會立即出現金色快捷列，方便直接點選。</p>
+              <div class="onstage-control-box">
+                <div style="font-size:11px;font-weight:900;color:#B45309;">目前亮燈組別</div>
+                <div id="admin-onstage-label" class="onstage-current-name">尚未亮燈</div>
+              </div>
+              <div class="row-wrap">
+                <button id="btn-onstage-prev" class="btn btn-outline btn-sm" type="button">◀ 上一組</button>
+                <button id="btn-onstage-next" class="btn btn-gold btn-sm" type="button">下一組 ▶</button>
+                <button id="btn-onstage-clear" class="btn btn-danger btn-sm" type="button">熄燈</button>
+              </div>
+            </div>
+
+            <!-- QR 碼與海報產生器 -->
+            <div class="card">
+              <h2 class="card-title">📱 觀眾投票 QR 碼 ＆ 海報</h2>
+              <p class="card-sub" style="margin-bottom:10px;">拆檔後 `index.html` 本身就是純投票頁，直接貼 LIFF 網址最穩定。</p>
+              <div style="margin-bottom:8px;">
+                <label for="qr-title-input" style="font-size:11.5px;font-weight:900;color:#6B534B;">海報標題</label>
+                <input id="qr-title-input" class="input" type="text" value='雲林好聲音_最佳"人氣"投票所' style="margin-top:4px;">
+              </div>
+              <div style="margin-bottom:8px;">
+                <label for="qr-url-input" style="font-size:11.5px;font-weight:900;color:#6B534B;">QR 碼網址</label>
+                <input id="qr-url-input" class="input" type="url" value="https://liff.line.me/2013326305-NZWetYRR" style="margin-top:4px;font-size:12px;">
+              </div>
+              <div class="row-wrap">
+                <button id="btn-qr-liff" class="btn btn-green btn-sm" type="button">套用 LINE LIFF（推薦）</button>
+                <button id="btn-qr-github" class="btn btn-outline btn-sm" type="button">GitHub 備用網址</button>
+              </div>
+              <div class="qr-preview-wrap">
+                <div id="admin-qr-box" class="qr-box"></div>
+                <div class="row-wrap">
+                  <button id="btn-qr-download" class="btn btn-red btn-sm" type="button">⬇️ 下載海報 PNG</button>
+                  <button id="btn-qr-copy" class="btn btn-outline btn-sm" type="button">📋 複製網址</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右欄：選手名單管理 + 投票紀錄稽核 -->
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">👥 參賽選手名單（無歌名版） <span id="candidate-count-badge" class="vote-count-badge">0 組</span></h2>
+                  <p class="card-sub">團體建議寫成：<strong>團名（成員1、成員2、成員3）</strong>，或無團名直接用頓號分隔成員。修改與調序皆採局部更新，不會蓋掉投票數。</p>
+                </div>
+              </div>
+
+              <!-- 單筆新增 -->
+              <div class="add-row">
+                <input id="input-add-num" class="input" type="text" placeholder="編號" aria-label="選手編號">
+                <input id="input-add-name" class="input" type="text" placeholder="姓名或團體，例：星光合唱（小明、小華、小美）" aria-label="選手姓名或團體">
+                <button id="btn-add-candidate" class="btn btn-red" type="button">＋ 新增組別</button>
+              </div>
+
+              <!-- 批次匯入 -->
+              <div class="bulk-box">
+                <div style="font-size:12px;font-weight:900;color:#6B534B;margin-bottom:6px;">📥 批次新增（每行一組，格式：編號 姓名或團體，支援空白／Tab 分隔）</div>
+                <textarea id="input-bulk-text" class="textarea" placeholder="01 王小明&#10;02 星光合唱（小明、小華、小美）&#10;03 陳大華、林小美、張志豪"></textarea>
+                <div class="row-wrap" style="margin-top:8px;justify-content:space-between;">
+                  <span style="font-size:11px;color:#9B837A;">完整保留空白與頓號後的團體成員，不會誤拆為歌名。</span>
+                  <button id="btn-bulk-import" class="btn btn-soft btn-sm" type="button">匯入新增</button>
+                </div>
+              </div>
+
+              <!-- 排序與工具列 -->
+              <div class="candidate-toolbar">
+                <div class="row-wrap">
+                  <button id="btn-sort-by-num" class="btn btn-outline btn-sm" type="button">🔢 依編號排序</button>
+                  <button id="btn-recalc-votes" class="btn btn-outline btn-sm" type="button">🔄 同步重算票數欄位</button>
+                  <button id="btn-export-rank-csv" class="btn btn-soft btn-sm" type="button">📊 匯出名次 CSV</button>
+                </div>
+                <button id="btn-seed-demo" class="btn btn-outline btn-sm hidden" type="button">載入 4 組範例測試</button>
+              </div>
+
+              <!-- 選手清單 -->
+              <div id="candidate-list" class="candidate-list">
+                <div style="padding:26px;text-align:center;color:#9B837A;font-size:13px;font-weight:700;">正在同步雲端名單…</div>
+              </div>
+            </div>
+
+            <!-- 投票紀錄稽核 & 測試歸零 -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">🧾 投票紀錄稽核 ＆ 測試清理</h2>
+                  <p id="votes-log-summary" class="card-sub">目前尚無投票紀錄</p>
+                </div>
+                <div class="row-wrap">
+                  <button id="btn-toggle-log" class="btn btn-outline btn-sm" type="button">展開明細</button>
+                  <button id="btn-export-votes-csv" class="btn btn-soft btn-sm" type="button">匯出選票 CSV</button>
+                  <button id="btn-reset-votes" class="btn btn-danger btn-sm" type="button">清空全場得票歸零</button>
+                </div>
+              </div>
+
+              <div id="votes-log-wrap" class="table-wrap hidden">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>送出時間</th>
+                      <th>LINE 暱稱</th>
+                      <th>投票組別（共 5 票）</th>
+                      <th>狀態</th>
+                    </tr>
+                  </thead>
+                  <tbody id="votes-log-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. 舞台大螢幕 ==================== -->
+      <section id="view-screen" class="hidden">
+        <div class="screen-shell">
+          <div class="screen-top-bar">
+            <div>
+              <h2 class="screen-title">雲林好聲音_最佳"人氣"投票所</h2>
+              <div class="screen-stats-row">
+                <span id="screen-phase-pill" class="phase-pill">預選冰鎮中</span>
+                <span class="screen-stat-chip">已參與 <strong id="screen-voter-num">0</strong> 人</span>
+                <span class="screen-stat-chip">累計 <strong id="screen-vote-num">0</strong> 票</span>
+                <span id="screen-countdown" class="screen-stat-chip hidden"></span>
+              </div>
+            </div>
+
+            <div class="screen-tools">
+              <button id="btn-screen-toggle-counts" class="btn-screen-tool active" type="button">顯示盲盒票數</button>
+              <button id="btn-screen-toggle-spoiler" class="btn-screen-tool hidden" type="button">暫時遮蓋人氣王</button>
+              <button id="btn-screen-celebrate" class="btn-screen-tool" type="button">🎉 彩花特效</button>
+              <button id="btn-screen-sound" class="btn-screen-tool" type="button">🔊 音效</button>
+              <button id="btn-screen-fullscreen" class="btn-screen-tool" type="button">⛶ 全螢幕</button>
+              <button id="btn-screen-back" class="btn-screen-tool" type="button">← 返回控台</button>
+            </div>
+          </div>
+
+          <!-- 演唱中橫幅 -->
+          <div id="screen-onstage-banner" class="screen-onstage-banner hidden">
+            <span>🎤 台上演唱中：</span>
+            <span id="screen-onstage-text"></span>
+          </div>
+
+          <!-- 盲盒催票模式（PREPARE / OPEN） -->
+          <div id="screen-blind-view" class="blind-layout">
+            <div class="blind-board">
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <h3 style="margin:0;font-size:22px;font-weight:900;color:#2B1B17;">神秘盲盒・人氣 Top 8 戰況</h3>
+                  <div style="font-size:13px;font-weight:700;color:#6B534B;margin-top:3px;">封盤前隱藏姓名與編號，快用 LINE 應援把你喜歡的組別送進領先群！</div>
+                </div>
+                <span style="padding:5px 12px;border-radius:999px;background:#FFF0F1;border:1.5px solid #FCA5A5;color:#BA000E;font-size:13px;font-weight:900;">每人 5 票均權</span>
+              </div>
+              <div id="blind-grid" class="blind-grid"></div>
+            </div>
+
+            <aside class="screen-qr-card">
+              <span style="padding:4px 12px;border-radius:999px;background:#DCFCE7;color:#166534;font-size:12px;font-weight:900;">LINE 掃碼立即投票</span>
+              <h3 style="margin:10px 0 0;font-size:20px;font-weight:900;color:#BA000E;">掃描領取 5 票</h3>
+              <div id="screen-qr-box" class="screen-qr-box"></div>
+              <div id="screen-qr-caption" style="font-size:13px;font-weight:900;color:#2B1B17;">選滿 5 位不同組別即可送出</div>
+              <div style="font-size:11.5px;color:#6B534B;margin-top:4px;">每個 LINE 帳號限投一次</div>
+            </aside>
+          </div>
+
+          <!-- 揭曉排行榜模式（CLOSED） -->
+          <div id="screen-reveal-view" class="hidden">
+            <div id="reveal-spotlight" class="reveal-spotlight"></div>
+            <div class="ranking-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                <h3 style="margin:0;font-size:22px;font-weight:900;color:#2B1B17;">📊 全場人氣完整排行榜</h3>
+                <span style="font-size:13px;font-weight:700;color:#6B534B;">票數由 /votes 逐筆去重驗算</span>
+              </div>
+              <div id="reveal-full-list" class="rank-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. 雲端與防灌票 ==================== -->
+      <section id="view-cloud" class="hidden">
+        <div class="cloud-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">🔗 目前系統連線資訊</h2>
+                <p class="card-sub">觀眾頁與控台已拆分為兩個獨立檔案，共用同一個 Firebase。</p>
+              </div>
+              <span id="cloud-status-badge" class="vote-count-badge">連線中</span>
+            </div>
+
+            <div class="info-kv">
+              <div>
+                <div class="info-kv-label">Firebase Realtime Database 網址</div>
+                <div class="info-kv-val">https://song-cola-default-rtdb.asia-southeast1.firebasedatabase.app</div>
+              </div>
+              <button id="copy-db-url" class="btn btn-outline btn-sm" type="button">複製</button>
+            </div>
+            <div class="info-kv">
+              <div>
+                <div class="info-kv-label">LINE LIFF ID</div>
+                <div class="info-kv-val">2013326305-NZWetYRR</div>
+              </div>
+              <button id="copy-liff-id" class="btn btn-outline btn-sm" type="button">複製</button>
+            </div>
+            <div class="info-kv">
+              <div>
+                <div class="info-kv-label">觀眾掃碼領票網址（貼 QR 碼用）</div>
+                <div class="info-kv-val">https://liff.line.me/2013326305-NZWetYRR</div>
+              </div>
+              <button id="copy-liff-url" class="btn btn-green btn-sm" type="button">複製</button>
+            </div>
+            <div class="info-kv">
+              <div>
+                <div class="info-kv-label">GitHub Pages 觀眾端（index.html）</div>
+                <div class="info-kv-val">https://cloudwind1236-cpu.github.io/song-cola/</div>
+              </div>
+              <button id="copy-index-url" class="btn btn-outline btn-sm" type="button">複製</button>
+            </div>
+            <div class="info-kv">
+              <div>
+                <div class="info-kv-label">工作人員控台網址（勿傳給觀眾）</div>
+                <div class="info-kv-val">https://cloudwind1236-cpu.github.io/song-cola/admin.html</div>
+              </div>
+              <button id="copy-admin-url" class="btn btn-outline btn-sm" type="button">複製</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">✅ 比賽前收尾檢查清單</h2>
+            <ol class="checklist">
+              <li>確認 LINE Developers 頻道狀態已切到 <strong>Published</strong>，且 Endpoint URL 指向 <code>https://cloudwind1236-cpu.github.io/song-cola/</code>（有加 <code>?mode=vote</code> 亦可正常運作）。</li>
+              <li>測試階段先使用下方「測試期全開規則」，方便隨時用控台清空測試票重測。</li>
+              <li>正式比賽開投前：先在控台雙擊「<strong>清空全場得票歸零</strong>」確認 0 人 0 票，並把階段設回「<strong>預選冰鎮中</strong>」。</li>
+              <li>前往 Firebase Console ➔ Realtime Database ➔ <strong>規則（Rules）</strong>，貼上「<strong>正式比賽防灌票規則</strong>」並按下發布。</li>
+              <li>確認現場海報與大螢幕 QR 碼指向 <code>https://liff.line.me/2013326305-NZWetYRR</code>。</li>
+            </ol>
+            <div class="note-box">
+              <strong>安全邊界說明：</strong>下方正式規則已鎖住每個 LINE 帳號限投一次、限定 <code>OPEN</code> 階段送票、驗證 5 組不重複且存在於名單中，並禁止刪除或修改已送出的 <code>votes</code>。由於未啟用管理員登入 Auth，<code>config</code> 與 <code>candidates</code> 仍維持可寫以便控台運作，因此大螢幕排行一律以 <code>/votes</code> 逐筆驗算為準；若需連控台寫入也封鎖，建議改用搭配 Firebase Auth 的管理員規則。
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">🛡️ 正式比賽・防灌票規則（已對齊新版 index.html）</h2>
+                <p class="card-sub">檢查重點：<code>OPEN</code> 狀態、<code>v1 &lt; v2 &lt; v3 &lt; v4 &lt; v5</code>、<code>picks/0..4</code> 一致、無 <code>picks/5</code>、<code>createdAt &lt;= now</code>。</p>
+              </div>
+              <button id="btn-copy-rules-prod" class="btn btn-red btn-sm" type="button">📋 複製正式規則</button>
+            </div>
+            <pre id="rules-prod-pre" class="code-pre"></pre>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">🧪 測試期全開規則（測完記得換回正式規則）</h2>
+                <p class="card-sub">測試期間開啟此規則，控台才能順利執行「清空全場得票歸零」。</p>
+              </div>
+              <button id="btn-copy-rules-test" class="btn btn-outline btn-sm" type="button">📋 複製測試規則</button>
+            </div>
+            <pre id="rules-test-pre" class="code-pre"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <!-- ================= AUDIENCE APP SCRIPT ================= -->
+  <!-- 吐司提示 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 彩花容器 -->
+  <div id="confetti-layer" class="confetti-layer hidden" aria-hidden="true"></div>
+
   <script>
-    const CLOUD_CONFIG = {
-      apiKey: "",
-      databaseURL: "https://song-cola-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "song-cola",
-      liffId: "2013326305-NZWetYRR"
-    };
+    (function () {
+      "use strict";
 
-    const DRAFT_STORAGE_KEY = 'COLA_VOTE_DRAFTS_BY_UID_V2';
-    const LIFF_TRIED_KEY = 'COLA_VOTE_LIFF_TRIED_V2';
-    const LIFF_REDIRECT_URI = 'https://cloudwind1236-cpu.github.io/song-cola/?mode=vote';
-
-    const state = {
-      phase: 'PRE_SELECT',      // 'PRE_SELECT' | 'VOTING_OPEN' | 'CLOSED'
-      onStageId: '',
-      candidates: [],
-      candidatesLoaded: false,
-      firebaseConnected: false,
-      realLineProfile: null,
-      lineAuthStatus: 'loading', // 'loading' | 'logged_in' | 'required' | 'error'
-      lineAuthError: '',
-      receiptLoaded: false,
-      submittedBallot: null,    // { picks: string[], timestamp: number } | null
-      draftsByUid: {},          // { [uid]: string[] }
-      filterOnlySelected: false,
-      isSubmitting: false
-    };
-
-    let db = null;
-    let activeReceiptRef = null;
-
-    /* ---------------- 1. WEB AUDIO SYNTH (POP & FIZZ) ---------------- */
-    const SoundEngine = {
-      ctx: null,
-      muted: false,
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-      },
-      playCanPop() {
-        if (this.muted) return;
-        try {
-          this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.045);
-          gain.gain.setValueAtTime(0.25, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.065);
-
-          const len = Math.floor(this.ctx.sampleRate * 0.2);
-          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const out = buf.getChannelData(0);
-          for (let i = 0; i < len; i++) out[i] = Math.random() * 2 - 1;
-          const noise = this.ctx.createBufferSource();
-          noise.buffer = buf;
-          const bp = this.ctx.createBiquadFilter();
-          bp.type = 'bandpass';
-          bp.frequency.setValueAtTime(4200, now + 0.04);
-          const hGain = this.ctx.createGain();
-          hGain.gain.setValueAtTime(0.01, now);
-          hGain.gain.linearRampToValueAtTime(0.16, now + 0.05);
-          hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          noise.connect(bp);
-          bp.connect(hGain);
-          hGain.connect(this.ctx.destination);
-          noise.start(now + 0.035);
-          noise.stop(now + 0.23);
-        } catch (e) {}
-      },
-      playUnselect() {
-        if (this.muted) return;
-        try {
-          this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(360, now);
-          osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.095);
-        } catch (e) {}
-      },
-      playSubmitEruption() {
-        if (this.muted) return;
-        try {
-          this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          const len = Math.floor(this.ctx.sampleRate * 0.6);
-          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const out = buf.getChannelData(0);
-          for (let i = 0; i < len; i++) out[i] = Math.random() * 2 - 1;
-          const noise = this.ctx.createBufferSource();
-          noise.buffer = buf;
-          const hp = this.ctx.createBiquadFilter();
-          hp.type = 'highpass';
-          hp.frequency.setValueAtTime(2800, now);
-          const nGain = this.ctx.createGain();
-          nGain.gain.setValueAtTime(0.2, now);
-          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
-          noise.connect(hp);
-          hp.connect(nGain);
-          nGain.connect(this.ctx.destination);
-          noise.start(now);
-
-          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-            const osc = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-            g.gain.setValueAtTime(0.18, now + idx * 0.06);
-            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.7);
-            osc.connect(g);
-            g.connect(this.ctx.destination);
-            osc.start(now + idx * 0.06);
-            osc.stop(now + idx * 0.06 + 0.72);
-          });
-        } catch (e) {}
-      }
-    };
-
-    function toggleSoundMute() {
-      SoundEngine.muted = !SoundEngine.muted;
-      const icon = document.getElementById('sound-icon');
-      icon.className = SoundEngine.muted
-        ? 'fa-solid fa-volume-xmark text-white/60'
-        : 'fa-solid fa-volume-high text-amber-200';
-      if (!SoundEngine.muted) SoundEngine.playCanPop();
-      showToast(SoundEngine.muted ? '🔇 已關閉音效' : '🔊 已開啟開罐氣泡音效', SoundEngine.muted ? 'info' : 'gold');
-    }
-
-    /* ---------------- 2. HELPERS & LOCAL DRAFT STORAGE ---------------- */
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    function normalizePicksArray(val) {
-      if (Array.isArray(val)) return [...new Set(val.filter(Boolean))].slice(0, 5);
-      if (val && typeof val === 'object') {
-        const arr = [];
-        if (val.v1) arr.push(val.v1, val.v2, val.v3, val.v4, val.v5);
-        if (val.gold) arr.push(val.gold);
-        if (Array.isArray(val.reds)) arr.push(...val.reds);
-        return [...new Set(arr.filter(Boolean))].slice(0, 5);
-      }
-      return [];
-    }
-
-    function normalizeCandidate(c, key, fallbackIdx) {
-      return {
-        id: key || c.id,
-        num: String(c.num || String(fallbackIdx + 1).padStart(2, '0')),
-        name: String(c.name || '參賽選手'),
-        order: typeof c.order === 'number' ? c.order : fallbackIdx
+      /* =========================================================
+       * 1. 雲端設定與常數（與 index.html 完整對齊）
+       * ========================================================= */
+      const CLOUD_CONFIG = {
+        databaseURL: "https://song-cola-default-rtdb.asia-southeast1.firebasedatabase.app",
+        liffId: "2013326305-NZWetYRR",
+        liffUrl: "https://liff.line.me/2013326305-NZWetYRR",
+        githubIndexUrl: "https://cloudwind1236-cpu.github.io/song-cola/",
+        githubAdminUrl: "https://cloudwind1236-cpu.github.io/song-cola/admin.html",
+        requiredVotes: 5,
+        eventTitle: '雲林好聲音_最佳"人氣"投票所'
       };
-    }
 
-    function loadDrafts() {
-      try {
-        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') state.draftsByUid = parsed;
+      const STORAGE_KEYS = {
+        soundMuted: "yl_voice_admin_muted",
+        qrUrl: "yl_voice_admin_qr_url",
+        qrTitle: "yl_voice_admin_qr_title"
+      };
+
+      const PROD_RULES_OBJ = {
+        rules: {
+          ".read": true,
+          config: {
+            ".write": true,
+            phase: {
+              ".validate": "newData.val() === 'PREPARE' || newData.val() === 'OPEN' || newData.val() === 'CLOSED'"
+            }
+          },
+          candidates: {
+            ".write": true
+          },
+          votes: {
+            $uid: {
+              ".write": "!data.exists() && root.child('config/phase').val() === 'OPEN'",
+              ".validate": "newData.hasChildren(['uid', 'displayName', 'picks', 'v1', 'v2', 'v3', 'v4', 'v5', 'createdAt']) && newData.child('uid').val() === $uid && newData.child('displayName').isString() && (!newData.hasChild('pictureUrl') || newData.child('pictureUrl').isString()) && newData.child('v1').isString() && newData.child('v2').isString() && newData.child('v3').isString() && newData.child('v4').isString() && newData.child('v5').isString() && newData.child('v1').val() < newData.child('v2').val() && newData.child('v2').val() < newData.child('v3').val() && newData.child('v3').val() < newData.child('v4').val() && newData.child('v4').val() < newData.child('v5').val() && root.child('candidates').hasChild(newData.child('v1').val()) && root.child('candidates').hasChild(newData.child('v2').val()) && root.child('candidates').hasChild(newData.child('v3').val()) && root.child('candidates').hasChild(newData.child('v4').val()) && root.child('candidates').hasChild(newData.child('v5').val()) && newData.child('picks/0').val() === newData.child('v1').val() && newData.child('picks/1').val() === newData.child('v2').val() && newData.child('picks/2').val() === newData.child('v3').val() && newData.child('picks/3').val() === newData.child('v4').val() && newData.child('picks/4').val() === newData.child('v5').val() && !newData.child('picks/5').exists() && newData.child('createdAt').isNumber() && newData.child('createdAt').val() <= now"
+            }
+          }
         }
-      } catch (e) {}
-    }
+      };
 
-    function saveDrafts() {
-      try {
-        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(state.draftsByUid));
-      } catch (e) {}
-    }
+      const TEST_RULES_OBJ = {
+        rules: {
+          ".read": true,
+          ".write": true
+        }
+      };
 
-    function getCurrentPicks() {
-      if (!state.realLineProfile) return [];
-      const uid = state.realLineProfile.uid;
-      state.draftsByUid[uid] = normalizePicksArray(state.draftsByUid[uid]);
-      return state.draftsByUid[uid];
-    }
+      /* =========================================================
+       * 2. 狀態與 DOM 快取
+       * ========================================================= */
+      const state = {
+        activeTab: "admin", // admin | screen | cloud
+        phase: "PREPARE",
+        onStageId: "",
+        countdownEnd: 0,
+        candidates: [],
+        candidateMap: {},
+        votesRaw: {},
+        tally: {
+          voterCount: 0,
+          totalVotes: 0,
+          counts: {},
+          ranked: [],
+          maxVotes: 0,
+          leaders: [],
+          isTie: false,
+          logRows: []
+        },
+        candidatesLoaded: false,
+        firebaseConnected: false,
+        db: null,
+        showBlindCounts: true,
+        hideChampionSpoiler: false,
+        showVotesLog: false,
+        isSoundMuted: false,
+        audioCtx: null,
+        toastTimer: null,
+        countdownTimer: null,
+        resetArmed: false,
+        resetArmTimer: null,
+        deleteArmedId: "",
+        deleteArmTimer: null,
+        lastCelebratedPhase: ""
+      };
 
-    function getShortDisplayName(name) {
-      const raw = String(name || '').trim();
-      const m = raw.match(/^([^（(]+)[（(]/);
-      if (m && m[1].trim().length >= 2) return m[1].trim();
-      return raw;
-    }
+      const el = {};
 
-    function renderCanLabelHTML(rawName, isOnStage, isSelected) {
-      const raw = String(rawName || '').trim();
-      const titleColor = isSelected ? 'text-rose-700' : (isOnStage ? 'text-amber-950' : 'text-stone-900');
-      const subColor = isSelected ? 'text-rose-600/85 border-rose-200' : (isOnStage ? 'text-amber-800/85 border-amber-200' : 'text-stone-500 border-rose-100');
+      function cacheElements() {
+        const ids = [
+          "app-header", "main-container",
+          "header-phase-badge", "net-dot", "net-label", "header-voter-count", "header-vote-count",
+          "tab-admin", "tab-screen", "tab-cloud", "btn-sound",
+          "view-admin", "view-screen", "view-cloud",
+          "kpi-voters", "kpi-votes", "kpi-candidates", "kpi-phase-text", "kpi-phase-sub",
+          "btn-quick-screen", "btn-phase-prepare", "btn-phase-open", "btn-phase-closed",
+          "admin-countdown-display", "input-countdown-mins", "btn-cd-3", "btn-cd-5", "btn-cd-10", "btn-cd-custom", "btn-cd-clear",
+          "admin-onstage-label", "btn-onstage-prev", "btn-onstage-next", "btn-onstage-clear",
+          "qr-title-input", "qr-url-input", "btn-qr-liff", "btn-qr-github", "admin-qr-box", "btn-qr-download", "btn-qr-copy",
+          "input-add-num", "input-add-name", "btn-add-candidate", "input-bulk-text", "btn-bulk-import",
+          "btn-sort-by-num", "btn-recalc-votes", "btn-export-rank-csv", "btn-seed-demo",
+          "candidate-count-badge", "candidate-list",
+          "votes-log-summary", "btn-toggle-log", "votes-log-wrap", "votes-log-body", "btn-export-votes-csv", "btn-reset-votes",
+          "screen-phase-pill", "screen-voter-num", "screen-vote-num", "screen-countdown",
+          "btn-screen-toggle-counts", "btn-screen-toggle-spoiler", "btn-screen-celebrate",
+          "btn-screen-sound", "btn-screen-fullscreen", "btn-screen-back",
+          "screen-onstage-banner", "screen-onstage-text",
+          "screen-blind-view", "blind-grid", "screen-qr-box", "screen-qr-caption",
+          "screen-reveal-view", "reveal-spotlight", "reveal-full-list",
+          "cloud-status-badge", "copy-db-url", "copy-liff-id", "copy-liff-url", "copy-index-url", "copy-admin-url",
+          "rules-prod-pre", "btn-copy-rules-prod", "rules-test-pre", "btn-copy-rules-test",
+          "toast", "confetti-layer"
+        ];
+        ids.forEach((id) => {
+          el[id] = document.getElementById(id);
+        });
+      }
 
-      const groupMatch = raw.match(/^([^（(]+?)\s*[（(]([^）)]+)[）)]$/);
-      if (groupMatch) {
-        const title = groupMatch[1].trim();
-        const membersRaw = groupMatch[2].trim();
-        const titleSize = title.length <= 4 ? 'text-xs' : (title.length <= 7 ? 'text-[11px]' : 'text-[10.5px]');
-        const memberSize = membersRaw.length <= 12 ? 'text-[9.5px]' : (membersRaw.length <= 24 ? 'text-[8.5px]' : 'text-[8px]');
-        const wrappedMembers = escapeHtml(membersRaw).replace(/([、,，\/／])/g, '$1<wbr>');
+      /* =========================================================
+       * 3. 共用工具（轉義、資料整理、團體解析、CSV 防護）
+       * ========================================================= */
+      function escapeHtml(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatNumberBadge(numRaw) {
+        const cleaned = String(numRaw == null ? "" : numRaw).replace(/^#+/, "").trim();
+        if (!cleaned) return "--";
+        if (/^\d+$/.test(cleaned)) return cleaned.padStart(2, "0");
+        return cleaned;
+      }
+
+      function normalizePhase(rawPhase) {
+        const p = String(rawPhase || "").trim().toUpperCase();
+        if (["OPEN", "VOTING", "ACTIVE", "LIVE", "STARTED"].includes(p)) return "OPEN";
+        if (["CLOSED", "CLOSE", "LOCKED", "REVEAL", "REVEALED", "END", "ENDED", "STOPPED"].includes(p)) return "CLOSED";
+        return "PREPARE";
+      }
+
+      function phaseTextMap(phase) {
+        if (phase === "OPEN") return { label: "開放投票中", sub: "觀眾選滿 5 位即可送出" };
+        if (phase === "CLOSED") return { label: "已截止・揭曉", sub: "停止收票，大螢幕揭曉排名" };
+        return { label: "預選冰鎮中", sub: "觀眾可先預選，暫不可送出" };
+      }
+
+      function normalizeCandidates(rawData) {
+        if (!rawData || typeof rawData !== "object") return [];
+        const entries = Array.isArray(rawData)
+          ? rawData.map((item, idx) => [String(idx), item])
+          : Object.entries(rawData);
+
+        const list = [];
+        entries.forEach(([key, item]) => {
+          if (!item || typeof item !== "object") return;
+          const id = String(item.id != null && String(item.id).trim() !== "" ? item.id : key).trim();
+          if (!id) return;
+
+          const numRaw = String(item.num != null ? item.num : "").replace(/^#+/, "").trim();
+          const numericNum = /^\d+$/.test(numRaw) ? Number(numRaw) : 9999;
+          const hasOrder = item.order !== undefined && item.order !== null && item.order !== "" && Number.isFinite(Number(item.order));
+
+          list.push({
+            id: id,
+            num: formatNumberBadge(numRaw),
+            rawNum: numRaw || formatNumberBadge(numRaw),
+            numericNum: numericNum,
+            order: hasOrder ? Number(item.order) : numericNum,
+            name: String(item.name || item.displayName || item.title || "未命名選手").trim(),
+            storedVotes: Number.isFinite(Number(item.votes)) ? Number(item.votes) : 0
+          });
+        });
+
+        list.sort((a, b) => {
+          if (a.order !== b.order) return a.order - b.order;
+          if (a.numericNum !== b.numericNum) return a.numericNum - b.numericNum;
+          return a.id.localeCompare(b.id, "zh-Hant");
+        });
+
+        return list;
+      }
+
+      function parseNameDisplay(rawName) {
+        const clean = String(rawName || "").trim();
+        if (!clean) {
+          return { isGroup: false, title: "未命名選手", members: [], shortName: "未命名" };
+        }
+        const parenMatch = clean.match(/^([^（(]+)[（(]([^）)]+)[）)]$/);
+        if (parenMatch) {
+          const title = parenMatch[1].trim();
+          const members = parenMatch[2].split(/[、,，/／]+/).map((s) => s.trim()).filter(Boolean);
+          return {
+            isGroup: members.length > 0,
+            title: title || clean,
+            members: members,
+            shortName: title || members[0] || clean
+          };
+        }
+        if (/[、,，/／]/.test(clean)) {
+          const members = clean.split(/[、,，/／]+/).map((s) => s.trim()).filter(Boolean);
+          if (members.length > 1) {
+            return {
+              isGroup: true,
+              title: "",
+              members: members,
+              shortName: members.slice(0, 2).join("、") + (members.length > 2 ? "…" : "")
+            };
+          }
+        }
+        return { isGroup: false, title: clean, members: [], shortName: clean };
+      }
+
+      function extractBallotIds(record) {
+        if (!record || typeof record !== "object") return [];
+        let ids = [];
+        const vFields = [record.v1, record.v2, record.v3, record.v4, record.v5]
+          .filter((v) => typeof v === "string" && v.trim() !== "");
+        if (vFields.length > 0) {
+          ids = vFields;
+        } else if (Array.isArray(record.picks)) {
+          ids = record.picks.filter((v) => typeof v === "string" && v.trim() !== "");
+        } else if (record.picks && typeof record.picks === "object") {
+          ids = Object.values(record.picks).filter((v) => typeof v === "string" && v.trim() !== "");
+        }
+        return [...new Set(ids)];
+      }
+
+      function computeTally() {
+        const counts = {};
+        state.candidates.forEach((c) => { counts[c.id] = 0; });
+
+        const votesObj = (state.votesRaw && typeof state.votesRaw === "object") ? state.votesRaw : {};
+        const entries = Object.entries(votesObj);
+        let voterCount = 0;
+        let totalVotes = 0;
+        const logRows = [];
+
+        entries.forEach(([uid, rec]) => {
+          if (!rec || typeof rec !== "object") return;
+          voterCount += 1;
+          const uniqueIds = extractBallotIds(rec).slice(0, CLOUD_CONFIG.requiredVotes);
+          const validIds = [];
+          const missingIds = [];
+
+          uniqueIds.forEach((cid) => {
+            if (state.candidateMap[cid]) {
+              counts[cid] = (counts[cid] || 0) + 1;
+              totalVotes += 1;
+              validIds.push(cid);
+            } else {
+              missingIds.push(cid);
+            }
+          });
+
+          logRows.push({
+            uid: uid,
+            displayName: String(rec.displayName || "LINE觀眾"),
+            createdAt: Number(rec.createdAt || rec.timestamp || 0),
+            pickIds: uniqueIds,
+            validCount: validIds.length,
+            missingCount: missingIds.length
+          });
+        });
+
+        logRows.sort((a, b) => b.createdAt - a.createdAt);
+
+        const ranked = state.candidates
+          .map((c) => ({ ...c, votes: counts[c.id] || 0 }))
+          .sort((a, b) => {
+            if (b.votes !== a.votes) return b.votes - a.votes;
+            if (a.order !== b.order) return a.order - b.order;
+            if (a.numericNum !== b.numericNum) return a.numericNum - b.numericNum;
+            return a.id.localeCompare(b.id, "zh-Hant");
+          });
+
+        const maxVotes = ranked.length > 0 ? ranked[0].votes : 0;
+        const leaders = maxVotes > 0 ? ranked.filter((c) => c.votes === maxVotes) : [];
+
+        state.tally = {
+          voterCount: voterCount,
+          totalVotes: totalVotes,
+          counts: counts,
+          ranked: ranked,
+          maxVotes: maxVotes,
+          leaders: leaders,
+          isTie: leaders.length > 1,
+          logRows: logRows
+        };
+      }
+
+      function formatTaiwanTime(ms) {
+        if (!ms) return "--";
+        const d = new Date(Number(ms));
+        try {
+          return d.toLocaleString("zh-TW", {
+            month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit",
+            hour12: false
+          });
+        } catch (e) {
+          return d.toLocaleString();
+        }
+      }
+
+      function safeCsvCell(value) {
+        let str = String(value == null ? "" : value).replace(/\r?\n/g, " ");
+        if (/^[=+\-@\t\r]/.test(str)) {
+          str = "'" + str;
+        }
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+
+      function triggerDownloadCsv(filename, rows) {
+        const csvContent = "\uFEFF" + rows.map((r) => r.map(safeCsvCell).join(",")).join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function copyText(text, successMsg) {
+        const done = () => showToast(successMsg || "已複製到剪貼簿");
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+        } else {
+          fallbackCopy(text, done);
+        }
+      }
+
+      function fallbackCopy(text, onDone) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          onDone();
+        } catch (err) {
+          showToast("複製失敗，請手動選取複製");
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* =========================================================
+       * 4. 曲線瓶 SVG 產生器（同 index.html，新增 mystery 盲盒版）
+       * ========================================================= */
+      function buildContourBottleSvg(labelText, variant) {
+        // variant: "silver" | "red" | "gold" | "mystery"
+        const bottlePath = "M23.5 15 L36.5 15 C36.5 24 37.8 30 41.5 37 C45.8 45 49.5 49 49.5 56 C49.5 65 44 72 44 80 C44 88 48.5 94 48.5 102 C48.5 110 46 114.5 41 116 Q30 119.5 19 116 C14 114.5 11.5 110 11.5 102 C11.5 94 16 88 16 80 C16 72 10.5 65 10.5 56 C10.5 49 14.2 45 18.5 37 C22.2 30 23.5 24 23.5 15 Z";
+
+        const bodyGrad = variant === "red" ? "url(#bottleGradRed)"
+          : variant === "gold" ? "url(#bottleGradGold)"
+          : variant === "mystery" ? "url(#bottleGradMystery)"
+          : "url(#bottleGradGlass)";
+
+        const capGrad = variant === "red" ? "url(#bottleCapRed)"
+          : variant === "gold" || variant === "mystery" ? "url(#bottleCapGold)"
+          : "url(#bottleCapSilver)";
+
+        const capTop = variant === "red" ? "#FF4D59"
+          : variant === "gold" || variant === "mystery" ? "#FEF08A"
+          : "#F3F4F6";
+
+        const neckRingFill = variant === "red" ? "#D60010"
+          : variant === "gold" ? "#F59E0B"
+          : variant === "mystery" ? "#D97706"
+          : "#E2E8F0";
+
+        const edgeStroke = variant === "red" ? "rgba(158,0,12,0.55)"
+          : variant === "gold" ? "rgba(180,83,9,0.55)"
+          : variant === "mystery" ? "rgba(245,158,11,0.72)"
+          : "rgba(148,163,184,0.72)";
+
+        const fluteStroke = variant === "silver" ? "rgba(148,163,184,0.38)"
+          : variant === "gold" ? "rgba(180,83,9,0.22)"
+          : "rgba(255,255,255,0.24)";
+
+        const baseShade = variant === "silver" ? "rgba(148,163,184,0.3)"
+          : variant === "gold" ? "rgba(146,64,14,0.28)"
+          : "rgba(20,8,6,0.36)";
+
+        const badgeFill = variant === "red" ? "#FFFFFF"
+          : variant === "gold" ? "#451A03"
+          : variant === "mystery" ? "#F59E0B"
+          : "#E60012";
+
+        const numColor = variant === "red" ? "#B80010"
+          : variant === "gold" ? "#FEF08A"
+          : variant === "mystery" ? "#451A03"
+          : "#FFFFFF";
+
+        const bottomText = variant === "mystery" ? "TOP?" : "VOTE";
+        const bottomColor = variant === "silver" ? "#DC2626"
+          : variant === "gold" ? "#78350F"
+          : variant === "mystery" ? "#FCD34D"
+          : "#FFFFFF";
+
+        const numFontSize = String(labelText).length >= 3 ? "12.5" : "15";
+        const numY = String(labelText).length >= 3 ? "60.5" : "61.5";
+
+        const waveMarkup = variant === "silver"
+          ? `<path d="M8 70 Q30 76 52 70 L52 75.5 Q30 81.5 8 75.5 Z" fill="#E60012" opacity="0.9"/>
+             <path d="M8 66.5 Q30 72.5 52 66.5 L52 68.5 Q30 74.5 8 68.5 Z" fill="#F59E0B" opacity="0.72"/>`
+          : variant === "mystery"
+          ? `<path d="M8 47 Q30 42 52 47 L52 68 Q30 73 8 68 Z" fill="rgba(245,158,11,0.28)"/>
+             <path d="M8 71 Q30 76 52 71 L52 74.5 Q30 79.5 8 74.5 Z" fill="rgba(253,224,71,0.35)"/>`
+          : `<path d="M8 47 Q30 42 52 47 L52 68 Q30 73 8 68 Z" fill="rgba(255,246,220,0.88)"/>
+             <path d="M8 71 Q30 76 52 71 L52 74.5 Q30 79.5 8 74.5 Z" fill="rgba(255,246,220,0.48)"/>`;
+
         return `
-          <div class="font-black ${titleSize} leading-tight ${titleColor} break-words w-full">${escapeHtml(title)}</div>
-          <div class="font-bold ${memberSize} leading-[1.25] ${subColor} break-words w-full mt-1 pt-1 border-t">${wrappedMembers}</div>
+          <svg viewBox="0 0 60 122" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M22 7.5 L22 11.8 L23.6 13.1 L25.2 11.8 L26.8 13.1 L28.4 11.8 L30 13.1 L31.6 11.8 L33.2 13.1 L34.8 11.8 L36.4 13.1 L38 11.8 L38 7.5 Z" fill="${capGrad}"/>
+            <ellipse cx="30" cy="7.5" rx="8" ry="2.4" fill="${capTop}"/>
+            <ellipse cx="27.5" cy="7.1" rx="2.8" ry="0.85" fill="#FFFFFF" opacity="0.48"/>
+            <rect x="22.8" y="13.4" width="14.4" height="2.6" rx="1.3" fill="${neckRingFill}" stroke="${edgeStroke}" stroke-width="0.45"/>
+            <path d="${bottlePath}" fill="${bodyGrad}"/>
+            <g clip-path="url(#bottleBodyClip)">
+              <path d="M22 36 Q20 41 19 46" stroke="${fluteStroke}" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+              <path d="M26.5 34 Q25.8 39 25.5 46" stroke="${fluteStroke}" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+              <path d="M33.5 34 Q34.2 39 34.5 46" stroke="${fluteStroke}" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+              <path d="M38 36 Q40 41 41 46" stroke="${fluteStroke}" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+              <path d="M21.5 82 C20 90 18.5 98 19.5 111" stroke="${fluteStroke}" stroke-width="0.95" fill="none" stroke-linecap="round"/>
+              <path d="M26 82 C25.5 91 25 99 25.5 111" stroke="${fluteStroke}" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+              <path d="M34 82 C34.5 91 35 99 34.5 111" stroke="${fluteStroke}" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+              <path d="M38.5 82 C40 90 41.5 98 40.5 111" stroke="${fluteStroke}" stroke-width="0.95" fill="none" stroke-linecap="round"/>
+              ${waveMarkup}
+              <circle cx="26.5" cy="26" r="1.4" fill="#FFFFFF" opacity="0.65"/>
+              <circle cx="34.5" cy="31" r="1.1" fill="#FDE047" opacity="0.6"/>
+              <circle cx="42" cy="91" r="1.5" fill="#FFFFFF" opacity="0.58"/>
+              <path d="M11 111 Q30 116.5 49 111 L49 121 L11 121 Z" fill="${baseShade}"/>
+              <rect x="14" y="15" width="9" height="105" fill="url(#bottleGradShine)" opacity="0.5"/>
+              <path d="M25.5 18 C24.5 29 17.5 39 15 50 C13.5 58 17.5 68 18.5 79 C19 88 15 95 15.5 103 C16 109 19.5 113 22 114" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.45"/>
+            </g>
+            <path d="${bottlePath}" fill="none" stroke="${edgeStroke}" stroke-width="${variant === "silver" ? "0.95" : "0.7"}"/>
+            <rect x="16" y="45" width="28" height="22" rx="11" fill="${badgeFill}" opacity="0.97"/>
+            <text x="30" y="${numY}" text-anchor="middle" font-size="${numFontSize}" font-weight="900" font-family="Noto Sans TC, system-ui, sans-serif" fill="${numColor}">${escapeHtml(labelText)}</text>
+            <text x="30" y="102" text-anchor="middle" font-size="7.2" font-weight="900" letter-spacing="0.6" font-family="Noto Sans TC, system-ui, sans-serif" fill="${bottomColor}" opacity="0.94">${bottomText}</text>
+          </svg>
         `;
       }
 
-      const len = raw.length;
-      let sizeClass = 'text-[13px] font-black leading-tight';
-      if (len >= 5 && len <= 8) sizeClass = 'text-[11px] font-black leading-tight';
-      else if (len >= 9 && len <= 16) sizeClass = 'text-[10px] font-bold leading-[1.24]';
-      else if (len > 16) sizeClass = 'text-[9.5px] font-bold leading-[1.22]';
-      const wrapped = escapeHtml(raw).replace(/([、,，\/／])/g, '$1<wbr>');
-      return `<div class="${sizeClass} ${titleColor} break-words w-full">${wrapped}</div>`;
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      let colors = 'bg-white border-rose-300 text-stone-800 shadow-rose-200/80';
-      if (type === 'gold') colors = 'bg-gradient-to-r from-[#E61D2B] to-[#F59E0B] border-white text-white shadow-amber-300/60';
-      if (type === 'warn') colors = 'bg-amber-50 border-amber-400 text-amber-950 shadow-amber-200/70';
-      toast.className = `px-4 py-2.5 rounded-2xl border-2 ${colors} shadow-xl text-xs font-black flex items-center gap-2 transition-all duration-300 pointer-events-auto backdrop-blur-md`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 2800);
-    }
-
-    function syncHeaderHeightVar() {
-      const header = document.getElementById('app-header');
-      if (header) {
-        document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`);
-      }
-    }
-
-    /* ---------------- 3. FIREBASE REALTIME DB (PARALLEL INIT) ---------------- */
-    function initFirebase() {
-      const dbUrl = (CLOUD_CONFIG.databaseURL || '').trim().replace(/\/+$/, '');
-      if (!dbUrl || typeof firebase === 'undefined') {
-        updateConnDot(false);
-        return;
+      /* =========================================================
+       * 5. 音效、吐司與彩花
+       * ========================================================= */
+      function initSound() {
+        try { state.isSoundMuted = localStorage.getItem(STORAGE_KEYS.soundMuted) === "1"; } catch (e) {}
+        syncSoundButtons();
       }
 
-      try {
-        const fbConfig = { databaseURL: dbUrl };
-        if (CLOUD_CONFIG.apiKey) fbConfig.apiKey = CLOUD_CONFIG.apiKey;
-        if (CLOUD_CONFIG.projectId) fbConfig.projectId = CLOUD_CONFIG.projectId;
+      function syncSoundButtons() {
+        el["btn-sound"].textContent = state.isSoundMuted ? "🔇" : "🔊";
+        el["btn-screen-sound"].textContent = state.isSoundMuted ? "🔇 靜音" : "🔊 音效";
+      }
 
-        if (!firebase.apps.length) firebase.initializeApp(fbConfig);
-        if (CLOUD_CONFIG.apiKey && firebase.auth) {
-          firebase.auth().signInAnonymously().catch(() => {});
+      function toggleSound() {
+        state.isSoundMuted = !state.isSoundMuted;
+        try { localStorage.setItem(STORAGE_KEYS.soundMuted, state.isSoundMuted ? "1" : "0"); } catch (e) {}
+        syncSoundButtons();
+        showToast(state.isSoundMuted ? "已靜音" : "已開啟音效");
+      }
+
+      function playFanfare() {
+        if (state.isSoundMuted) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!state.audioCtx) state.audioCtx = new AudioCtx();
+          if (state.audioCtx.state === "suspended") state.audioCtx.resume();
+          const now = state.audioCtx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.type = "triangle";
+            const start = now + i * 0.09;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.11, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+            osc.connect(gain);
+            gain.connect(state.audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + 0.48);
+          });
+        } catch (err) {}
+      }
+
+      function showToast(msg) {
+        el["toast"].textContent = msg;
+        el["toast"].classList.add("show");
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => el["toast"].classList.remove("show"), 2600);
+      }
+
+      function launchConfetti() {
+        const layer = el["confetti-layer"];
+        const colors = ["#E60012", "#F59E0B", "#FACC15", "#06C755", "#FFFFFF", "#FB7185"];
+        layer.innerHTML = "";
+        layer.classList.remove("hidden");
+        for (let i = 0; i < 60; i++) {
+          const piece = document.createElement("span");
+          piece.className = "confetti-piece";
+          piece.style.left = `${Math.random() * 100}%`;
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDuration = `${2.4 + Math.random() * 1.8}s`;
+          piece.style.animationDelay = `${Math.random() * 0.5}s`;
+          layer.appendChild(piece);
         }
+        setTimeout(() => {
+          layer.classList.add("hidden");
+          layer.innerHTML = "";
+        }, 5000);
+      }
 
-        db = firebase.database();
-
-        db.ref('.info/connected').on('value', (snap) => {
-          state.firebaseConnected = snap.val() === true;
-          updateConnDot(state.firebaseConnected);
-        });
-
-        // Listen to stage config (phase & onStageId)
-        db.ref('config').on('value', (snap) => {
-          const val = snap.val();
-          if (!val) return;
-          if (val.phase) state.phase = val.phase;
-          state.onStageId = typeof val.onStageId === 'string' ? val.onStageId : '';
-          renderAll();
-        });
-
-        // Listen to candidates roster
-        db.ref('candidates').on('value', (snap) => {
-          const val = snap.val();
-          state.candidatesLoaded = true;
-          if (val) {
-            const list = Object.keys(val).map((key, idx) => normalizeCandidate(val[key] || {}, key, idx));
-            list.sort((a, b) => a.order - b.order || a.num.localeCompare(b.num, 'zh-Hant', { numeric: true }));
-            state.candidates = list;
-            // Remove deleted contestants from saved draft
-            if (state.realLineProfile) {
-              const validIds = new Set(list.map(c => c.id));
-              const uid = state.realLineProfile.uid;
-              const cleaned = normalizePicksArray(state.draftsByUid[uid]).filter(id => validIds.has(id));
-              if (cleaned.length !== (state.draftsByUid[uid] || []).length) {
-                state.draftsByUid[uid] = cleaned;
-                saveDrafts();
-              }
-            }
-          }
-          renderAll();
-        });
-
-        // If LINE login already completed before Firebase was ready, attach personal receipt listener
-        if (state.realLineProfile) {
-          attachPersonalReceiptListener(state.realLineProfile.uid);
+      /* =========================================================
+       * 6. QR 碼產生與亮色海報 PNG 下載
+       * ========================================================= */
+      function renderQrInto(container, url, size) {
+        if (!container) return;
+        container.innerHTML = "";
+        const targetUrl = String(url || "").trim() || CLOUD_CONFIG.liffUrl;
+        if (typeof QRCode === "undefined") {
+          container.innerHTML = `<div style="font-size:12px;color:#B91C1C;font-weight:700;padding:12px;text-align:center;">QR 元件載入失敗，請確認網路連線</div>`;
+          return;
         }
-      } catch (err) {
-        console.error('Firebase init error:', err);
-        updateConnDot(false);
-      }
-    }
-
-    // Privacy-first & lightweight: each audience phone only listens to ITS OWN /votes/{uid}
-    function attachPersonalReceiptListener(uid) {
-      if (!db || !uid) return;
-      if (activeReceiptRef) {
-        try { activeReceiptRef.off(); } catch (e) {}
-      }
-      activeReceiptRef = db.ref(`votes/${uid}`);
-      activeReceiptRef.on('value', (snap) => {
-        state.receiptLoaded = true;
-        const val = snap.val();
-        if (val && val.picks) {
-          state.submittedBallot = {
-            picks: normalizePicksArray(val.picks),
-            timestamp: val.timestamp || Date.now()
-          };
-        } else {
-          state.submittedBallot = null;
+        try {
+          new QRCode(container, {
+            text: targetUrl,
+            width: size,
+            height: size,
+            colorDark: "#2B1B17",
+            colorLight: "#FFFFFF",
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        } catch (err) {
+          container.innerHTML = `<div style="font-size:12px;color:#B91C1C;font-weight:700;padding:12px;text-align:center;">無法產生 QR 碼，請檢查網址格式</div>`;
         }
-        renderAll();
-      }, () => {
-        state.receiptLoaded = true;
-        renderAll();
-      });
-    }
-
-    function updateConnDot(online) {
-      const dot = document.getElementById('conn-dot');
-      if (!dot) return;
-      dot.className = online
-        ? 'w-2.5 h-2.5 rounded-full bg-[#4ade80] ring-2 ring-white/90 shadow-[0_0_8px_#4ade80]'
-        : 'w-2.5 h-2.5 rounded-full bg-amber-300 ring-2 ring-white/70 animate-pulse';
-      dot.title = online ? '已即時連線至投票伺服器' : '連線中或網路不穩';
-    }
-
-    /* ---------------- 4. STRICT LINE LIFF LOGIN (PARALLEL INIT) ---------------- */
-    function triggerLineLogin() {
-      if (typeof liff === 'undefined' || !CLOUD_CONFIG.liffId) {
-        state.lineAuthStatus = 'error';
-        state.lineAuthError = 'LINE 登入元件尚未載入，請重新整理頁面。';
-        renderAll();
-        return;
-      }
-      try { sessionStorage.setItem(LIFF_TRIED_KEY, '1'); } catch (e) {}
-      try {
-        liff.login({ redirectUri: LIFF_REDIRECT_URI });
-      } catch (err) {
-        console.error('LIFF login failed:', err);
-        state.lineAuthStatus = 'error';
-        state.lineAuthError = '無法開啟 LINE 登入，請改用手機 LINE App 掃碼進入。';
-        renderAll();
-      }
-    }
-
-    async function initLineLiff() {
-      if (typeof liff === 'undefined' || !CLOUD_CONFIG.liffId) {
-        state.lineAuthStatus = 'error';
-        state.lineAuthError = 'LINE 登入元件載入失敗，請確認網路連線後重新整理頁面。';
-        renderAll();
-        return;
       }
 
-      try {
-        await liff.init({ liffId: CLOUD_CONFIG.liffId });
+      function refreshAllQrCodes() {
+        const url = el["qr-url-input"].value.trim() || CLOUD_CONFIG.liffUrl;
+        renderQrInto(el["admin-qr-box"], url, 172);
+        renderQrInto(el["screen-qr-box"], url, 200);
+      }
 
-        if (liff.isLoggedIn()) {
-          try { sessionStorage.removeItem(LIFF_TRIED_KEY); } catch (e) {}
-          const profile = await liff.getProfile();
-          if (profile && profile.userId) {
-            state.realLineProfile = {
-              uid: profile.userId,
-              displayName: profile.displayName || 'LINE 觀眾',
-              short: (profile.displayName || 'L').slice(0, 1),
-              pictureUrl: (typeof profile.pictureUrl === 'string' && /^https:\/\//.test(profile.pictureUrl)) ? profile.pictureUrl : ''
-            };
-            state.lineAuthStatus = 'logged_in';
-            state.lineAuthError = '';
-            if (db) attachPersonalReceiptListener(profile.userId);
-            renderAll();
-            showToast(`✅ 歡迎 ${state.realLineProfile.displayName}！已領取 5 罐投票額度`, 'gold');
-            return;
-          }
-        }
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
 
-        const params = new URLSearchParams(window.location.search);
-        const hasAuthError = params.has('error');
-        let alreadyTried = false;
-        try { alreadyTried = sessionStorage.getItem(LIFF_TRIED_KEY) === '1'; } catch (e) {}
-
-        if (typeof liff.isInClient === 'function' && liff.isInClient() && !hasAuthError && !alreadyTried) {
-          triggerLineLogin();
+      function downloadQrPoster() {
+        const qrCanvas = el["admin-qr-box"].querySelector("canvas");
+        const qrImg = el["admin-qr-box"].querySelector("img");
+        const qrSource = (qrCanvas && qrCanvas.width > 0) ? qrCanvas : (qrImg && qrImg.complete ? qrImg : null);
+        if (!qrSource) {
+          showToast("QR 碼尚未產生完成，請稍候再下載");
           return;
         }
 
-        state.lineAuthStatus = hasAuthError ? 'error' : 'required';
-        state.lineAuthError = hasAuthError ? '您已取消或未完成 LINE 授權，請重新點擊登入才能領取 5 票。' : '';
-        renderAll();
-      } catch (err) {
-        console.warn('LINE LIFF init error:', err);
-        state.lineAuthStatus = 'error';
-        state.lineAuthError = 'LINE 驗證暫時無法連線，請確認您是在手機 LINE App 中掃碼並重新開啟。';
-        renderAll();
-      }
-    }
+        const title = el["qr-title-input"].value.trim() || CLOUD_CONFIG.eventTitle;
+        const url = el["qr-url-input"].value.trim() || CLOUD_CONFIG.liffUrl;
 
-    /* ---------------- 5. SELECTION & SUBMISSION ---------------- */
-    function handleContestantCanClick(cid) {
-      if (!state.realLineProfile) {
-        showToast('請先完成 LINE 登入才能投票', 'warn');
-        return;
-      }
-      if (state.submittedBallot) {
-        showToast('您已經完成投票囉！感謝您的參與', 'info');
-        return;
-      }
-      if (state.phase === 'CLOSED') {
-        showToast('本場投票已截止，請看舞台大螢幕揭曉結果', 'warn');
-        return;
-      }
+        const w = 960;
+        const h = 1220;
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
 
-      const picks = getCurrentPicks();
-      const idx = picks.indexOf(cid);
-      if (idx !== -1) {
-        picks.splice(idx, 1);
-        SoundEngine.playUnselect();
-        saveDrafts();
-        renderAll();
-        return;
-      }
+        // 暖白蜜桃漸層背景
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, "#FFF8F2");
+        bgGrad.addColorStop(0.6, "#FFEFE2");
+        bgGrad.addColorStop(1, "#FFFDF9");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
 
-      if (picks.length >= 5) {
-        showToast('已選滿 5 位選手！如需更換請先取消其中一位', 'warn');
-        return;
-      }
-
-      picks.push(cid);
-      SoundEngine.playCanPop();
-      saveDrafts();
-      renderAll();
-
-      requestAnimationFrame(() => {
-        const el = document.getElementById(`can-card-${cid}`);
-        if (el) {
-          el.classList.remove('animate-can-pop');
-          void el.offsetWidth;
-          el.classList.add('animate-can-pop');
-        }
-      });
-    }
-
-    function toggleFilterOnlySelected() {
-      state.filterOnlySelected = !state.filterOnlySelected;
-      renderAll();
-    }
-
-    function scrollToContestantCan(cid) {
-      if (state.filterOnlySelected) {
-        state.filterOnlySelected = false;
-        renderAll();
-      }
-      requestAnimationFrame(() => {
-        const cardEl = document.getElementById(`can-card-${cid}`);
-        if (cardEl) {
-          cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          cardEl.classList.remove('animate-can-pop');
-          void cardEl.offsetWidth;
-          cardEl.classList.add('animate-can-pop');
-        }
-      });
-    }
-
-    function handleOpenConfirmModal() {
-      if (!state.realLineProfile || state.submittedBallot) return;
-      const picks = getCurrentPicks();
-      if (state.phase !== 'VOTING_OPEN' || picks.length !== 5) return;
-
-      const selectedSingers = picks.map(id => state.candidates.find(c => c.id === id)).filter(Boolean);
-      if (selectedSingers.length !== 5) {
-        showToast('選票清單有變動，請重新確認 5 位選手', 'warn');
-        return;
-      }
-
-      document.getElementById('modal-picks-list').innerHTML = selectedSingers.map(s => `
-        <div class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
-          <div class="min-w-0 leading-snug break-words">
-            <span class="text-[11px] font-mono font-bold text-cola-red mr-1">#${escapeHtml(s.num)}</span>
-            <span class="text-xs font-black text-stone-900">${escapeHtml(s.name)}</span>
-          </div>
-          <span class="shrink-0 text-[11px] font-black text-cola-red">1 票</span>
-        </div>
-      `).join('');
-
-      const modal = document.getElementById('confirm-submit-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeConfirmModal() {
-      if (state.isSubmitting) return;
-      const modal = document.getElementById('confirm-submit-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    /**
-     * Submits the validated 5-pick ballot to Firebase Realtime Database.
-     * Writes /votes/{uid} first (enforces single vote per LINE user), then
-     * atomically increments /candidates/{cid}/votes via transactions.
-     */
-    async function executeFinalVoteSubmit() {
-      if (state.isSubmitting || !state.realLineProfile || state.submittedBallot) return;
-      if (!db || !state.firebaseConnected) {
-        showToast('⚠️ 目前網路連線不穩，請稍候再按送出', 'warn');
-        return;
-      }
-      if (state.phase !== 'VOTING_OPEN') {
-        showToast('投票尚未開放或已截止', 'warn');
-        closeConfirmModal();
-        return;
-      }
-
-      const picks = getCurrentPicks();
-      if (picks.length !== 5) return;
-
-      // Sort strictly ascending so v1 < v2 < v3 < v4 < v5 passes Firebase rules
-      const sortedPicks = [...new Set(picks)].sort();
-      if (sortedPicks.length !== 5) {
-        showToast('請選滿 5 位不同選手再送出', 'warn');
-        return;
-      }
-      const uid = state.realLineProfile.uid;
-
-      const confirmBtn = document.getElementById('modal-confirm-btn');
-      const cancelBtn = document.getElementById('modal-cancel-btn');
-      const origBtnHtml = confirmBtn ? confirmBtn.innerHTML : '';
-
-      state.isSubmitting = true;
-      if (confirmBtn) {
-        confirmBtn.disabled = true;
-        confirmBtn.classList.add('opacity-75', 'cursor-not-allowed');
-        confirmBtn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>送出中...</span>`;
-      }
-      if (cancelBtn) cancelBtn.disabled = true;
-
-      try {
-        const votePayload = {
-          picks: {
-            v1: sortedPicks[0],
-            v2: sortedPicks[1],
-            v3: sortedPicks[2],
-            v4: sortedPicks[3],
-            v5: sortedPicks[4]
-          },
-          displayName: state.realLineProfile.displayName || 'LINE 觀眾',
-          timestamp: firebase.database.ServerValue.TIMESTAMP
-        };
-
-        // Write ballot first so duplicate submissions fail before counting votes
-        await db.ref(`votes/${uid}`).set(votePayload);
-
-        // Increment vote count on each selected contestant using atomic transactions
-        await Promise.all(
-          sortedPicks.map(cid =>
-            db.ref(`candidates/${cid}/votes`).transaction(curr => (typeof curr === 'number' ? curr : 0) + 1)
-          )
-        );
-
-        // Clear local draft and show receipt immediately
-        delete state.draftsByUid[uid];
-        saveDrafts();
-        state.submittedBallot = {
-          picks: sortedPicks,
-          timestamp: Date.now()
-        };
-
-        SoundEngine.playSubmitEruption();
-        state.isSubmitting = false;
-        closeConfirmModal();
-        renderAll();
-        showToast('🎉 投票成功！感謝您為喜歡的選手加油！', 'gold');
-      } catch (err) {
-        console.error('Vote submit error:', err);
-        const msg = String((err && (err.code || err.message)) || '');
-        if (msg.toUpperCase().includes('PERMISSION_DENIED') || msg.toLowerCase().includes('permission')) {
-          showToast('⚠️ 送出失敗：您可能已投過票，或投票已截止', 'warn');
-        } else {
-          showToast('⚠️ 送出失敗，請確認網路連線後再試一次', 'warn');
-        }
-      } finally {
-        state.isSubmitting = false;
-        if (confirmBtn) {
-          confirmBtn.disabled = false;
-          confirmBtn.classList.remove('opacity-75', 'cursor-not-allowed');
-          confirmBtn.innerHTML = origBtnHtml;
-        }
-        if (cancelBtn) cancelBtn.disabled = false;
-      }
-    }
-
-    /* ---------------- 6. RENDERING (BRIGHT FESTIVAL & SLEEK TALL CANS) ---------------- */
-    function renderCanCardHTML(c, isSelected, isOnStage) {
-      let shoulderClass = 'can-shoulder-silver';
-      let bodyClass = 'can-body-silver';
-      let baseClass = 'can-base-silver';
-      let numColorClass = 'text-[#C81220]';
-      let waveColor = '#E61D2B';
-      let badgeIcon = '<i class="fa-solid fa-music text-[9px] text-rose-500/80"></i>';
-      let stripeClass = 'bg-rose-500/12';
-
-      if (isSelected) {
-        shoulderClass = 'can-shoulder-red';
-        bodyClass = 'can-body-red';
-        baseClass = 'can-base-red';
-        numColorClass = 'text-white';
-        waveColor = '#ffffff';
-        badgeIcon = '<i class="fa-solid fa-heart text-[10px] text-amber-200"></i>';
-        stripeClass = 'bg-white/15';
-      } else if (isOnStage) {
-        shoulderClass = 'can-shoulder-onstage';
-        bodyClass = 'can-body-onstage';
-        baseClass = 'can-base-onstage';
-        numColorClass = 'text-amber-950';
-        waveColor = '#ffffff';
-        badgeIcon = '<i class="fa-solid fa-microphone-lines text-[10px] text-amber-950"></i>';
-        stripeClass = 'bg-white/30';
-      }
-
-      let cardClass = 'border-rose-100 bg-white shadow-sm shadow-rose-200/50 hover:border-rose-300 hover:shadow-md';
-      if (isOnStage) cardClass = 'border-amber-400 bg-gradient-to-b from-amber-50 via-white to-amber-50/40 can-on-stage-glow z-10';
-      else if (isSelected) cardClass = 'border-cola-red bg-gradient-to-b from-rose-50 via-white to-rose-50/60 shadow-lg shadow-rose-200/80 ring-2 ring-red-200/80';
-
-      const bubblesHTML = (isSelected || isOnStage) ? `
-        <span class="card-bubble w-1.5 h-1.5 ${isOnStage && !isSelected ? 'bg-amber-400/75' : 'bg-rose-400/60'}" style="left:16%;animation-delay:0s;"></span>
-        <span class="card-bubble w-2 h-2 ${isOnStage ? 'bg-yellow-400/75' : 'bg-amber-400/65'}" style="left:78%;animation-delay:0.85s;"></span>
-        <span class="card-bubble w-1 h-1 ${isSelected ? 'bg-cola-red/50' : 'bg-amber-300/80'}" style="left:50%;animation-delay:1.4s;"></span>
-      ` : '';
-
-      return `
-        <button
-          type="button"
-          id="can-card-${escapeHtml(c.id)}"
-          onclick="handleContestantCanClick('${escapeHtml(c.id)}')"
-          class="relative w-full h-full rounded-2xl px-1.5 pt-3 pb-2.5 border-2 ${cardClass} transition-all duration-150 flex flex-col items-center justify-start cursor-pointer select-none active:scale-95 overflow-hidden text-center"
-        >
-          ${bubblesHTML}
-          ${isOnStage ? `
-            <span class="absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-amber-950 flex items-center gap-0.5 shadow text-[9px] font-black leading-none animate-mic-live">
-              <i class="fa-solid fa-microphone-lines text-[8px]"></i>
-              <span>演唱中</span>
-            </span>
-          ` : ''}
-          ${isSelected ? `
-            <span class="absolute top-1.5 right-1.5 z-20 w-5 h-5 rounded-full bg-cola-red text-white flex items-center justify-center shadow-md shadow-red-300 text-[10px] ring-2 ring-white">
-              <i class="fa-solid fa-check"></i>
-            </span>
-          ` : ''}
-
-          <!-- Slender Iconic Soda Can (Approx. 1 : 1.75 Tall Proportion) -->
-          <div class="relative z-10 flex flex-col items-center shrink-0 ${isOnStage ? 'mt-3.5' : 'mt-0.5'}">
-            <!-- Top Silver Rim + Pull-tab Sheen -->
-            <div class="w-[42px] h-[4px] rounded-t-full can-rim-top relative">
-              <span class="absolute left-1/2 -translate-x-1/2 -top-[1px] w-3 h-[2px] rounded-full bg-white/90"></span>
-            </div>
-            <!-- Tapered Aluminum Neck Shoulder -->
-            <div class="w-[54px] h-[5px] ${shoulderClass}"></div>
-            <!-- Tall Cylindrical Body -->
-            <div class="w-[54px] h-[78px] ${bodyClass} relative overflow-hidden flex flex-col items-center justify-between py-2 border-y border-white/25">
-              <!-- Vertical Specular Gloss Highlight -->
-              <div class="can-gloss absolute inset-y-0 left-[9px] w-[10px] pointer-events-none"></div>
-              <!-- Subtle Top Fizz Band -->
-              <div class="w-full h-[2px] ${stripeClass} pointer-events-none"></div>
-              <!-- Dynamic Cola Wave Swoosh -->
-              <svg viewBox="0 0 100 32" class="absolute inset-x-0 top-[24px] w-full h-7 opacity-90 pointer-events-none" preserveAspectRatio="none">
-                <path d="M-4,22 C24,2 56,30 104,8 L104,17 C56,38 24,11 -4,30 Z" fill="${waveColor}" opacity="${isSelected ? '0.92' : (isOnStage ? '0.88' : '0.85')}"/>
-                <path d="M-4,28 C26,12 58,34 104,18 L104,21 C58,37 26,16 -4,31 Z" fill="${isSelected ? '#fde047' : '#fbbf24'}" opacity="0.75"/>
-              </svg>
-              <!-- Center Number & Emblem -->
-              <div class="relative z-10 flex flex-col items-center leading-none my-auto">
-                <span class="text-[8px] font-black tracking-widest ${isSelected ? 'text-white/85' : (isOnStage ? 'text-amber-950/75' : 'text-slate-500')}">NO.</span>
-                <span class="text-[17px] font-black tracking-tight ${numColorClass} drop-shadow-sm mt-0.5">${escapeHtml(c.num)}</span>
-              </div>
-              <div class="relative z-10 leading-none">${badgeIcon}</div>
-            </div>
-            <!-- Tapered Aluminum Base -->
-            <div class="w-[54px] h-[5px] ${baseClass}"></div>
-            <div class="w-[42px] h-[3px] rounded-b-full can-rim-bottom"></div>
-            <!-- Grounding Shelf Shadow -->
-            <div class="w-[46px] h-[5px] rounded-full bg-stone-900/15 blur-[2px] -mt-[1px]"></div>
-          </div>
-
-          <!-- Clean Full-Width Nameplate Below Can (Solves Group Name Wrapping Gracefully) -->
-          <div class="relative z-10 w-full flex-1 flex flex-col items-center justify-center mt-1.5 px-0.5">
-            ${renderCanLabelHTML(c.name, isOnStage, isSelected)}
-          </div>
-        </button>
-      `;
-    }
-
-    function renderAll() {
-      // Top phase pill (crisp on bright crimson header)
-      const pill = document.getElementById('nav-phase-pill');
-      if (state.phase === 'PRE_SELECT') {
-        pill.textContent = '🧊 預選中';
-        pill.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 shadow-sm shrink-0';
-      } else if (state.phase === 'VOTING_OPEN') {
-        pill.textContent = '🔥 投票中';
-        pill.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-300 text-red-900 shadow-sm animate-pulse shrink-0';
-      } else {
-        pill.textContent = '🏆 已截止';
-        pill.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-white text-stone-700 shadow-sm shrink-0';
-      }
-
-      const gateEl = document.getElementById('line-auth-gate');
-      const identityEl = document.getElementById('identity-strip');
-      const bannerEl = document.getElementById('stage-banner');
-      const receiptEl = document.getElementById('voted-receipt');
-      const vendingEl = document.getElementById('vending-area');
-      const coolerEl = document.getElementById('bottom-cooler-bar');
-
-      // 1. Strict LINE Login Gate
-      if (!state.realLineProfile) {
-        gateEl.classList.remove('hidden');
-        identityEl.classList.add('hidden');
-        identityEl.classList.remove('flex');
-        bannerEl.classList.add('hidden');
-        receiptEl.classList.add('hidden');
-        vendingEl.classList.add('hidden');
-        coolerEl.classList.add('hidden');
-
-        if (state.lineAuthStatus === 'loading') {
-          gateEl.innerHTML = `
-            <div class="rounded-3xl bg-white border-2 border-[#06C755]/35 p-7 text-center shadow-xl shadow-rose-200/60 space-y-4">
-              <div class="w-16 h-16 mx-auto rounded-2xl bg-[#06C755]/15 border border-[#06C755]/40 flex items-center justify-center text-[#06C755] text-3xl">
-                <i class="fa-brands fa-line animate-pulse"></i>
-              </div>
-              <div>
-                <h3 class="text-lg font-black text-stone-900">正在驗證您的 LINE 帳號...</h3>
-                <p class="text-xs text-stone-500 mt-1">請稍候，驗證完成後即可領取 5 罐人氣可樂！</p>
-              </div>
-              <div class="flex justify-center pt-1">
-                <span class="w-6 h-6 rounded-full border-2 border-[#06C755] border-t-transparent animate-spin"></span>
-              </div>
-            </div>
-          `;
-        } else {
-          const errorBox = state.lineAuthError
-            ? `<div class="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-300 rounded-xl p-2.5">${escapeHtml(state.lineAuthError)}</div>`
-            : '';
-          gateEl.innerHTML = `
-            <div class="rounded-3xl bg-white border-2 border-rose-200 p-6 text-center shadow-xl shadow-rose-200/60 space-y-4">
-              <div class="w-16 h-16 mx-auto rounded-2xl bg-[#06C755] text-white flex items-center justify-center text-3xl shadow-lg shadow-emerald-200 ring-4 ring-emerald-50">
-                <i class="fa-brands fa-line"></i>
-              </div>
-              <div>
-                <span class="inline-block px-3 py-0.5 rounded-full bg-rose-100 border border-rose-200 text-cola-red text-[11px] font-black mb-1.5">雲林好聲音・身分驗證</span>
-                <h3 class="text-xl font-black text-stone-900">登入 LINE 領取 5 票</h3>
-                <p class="text-xs text-stone-600 mt-1.5 leading-relaxed">
-                  每位觀眾以 LINE 帳號限領 <strong class="text-cola-red">5 罐人氣可樂</strong>，須投給 <strong class="text-cola-red">5 位不同選手</strong>，送出後無法修改。
-                </p>
-              </div>
-              ${errorBox}
-              <button type="button" onclick="triggerLineLogin()" class="w-full py-3.5 px-4 rounded-2xl bg-[#06C755] hover:bg-emerald-600 active:scale-[0.98] text-white font-black text-sm shadow-lg shadow-emerald-200 transition flex items-center justify-center gap-2">
-                <i class="fa-brands fa-line text-lg"></i>
-                <span>以 LINE 帳號登入領取 5 票</span>
-              </button>
-              <div class="text-[11px] text-stone-500 leading-relaxed">
-                僅讀取暱稱與識別碼以防重複投票，不會貼文或發訊息。若外部瀏覽器無法登入，請改用 <strong class="text-stone-700">LINE 內建掃碼器</strong>重新掃描 QR 碼。
-              </div>
-            </div>
-          `;
-        }
-        return;
-      }
-
-      // 2. Logged in: Show Identity Strip & Stage Banner
-      gateEl.classList.add('hidden');
-      identityEl.classList.remove('hidden');
-      identityEl.classList.add('flex');
-      bannerEl.classList.remove('hidden');
-
-      const profile = state.realLineProfile;
-      const avatarEl = document.getElementById('line-user-avatar');
-      avatarEl.innerHTML = '';
-      if (profile.pictureUrl) {
-        const img = document.createElement('img');
-        img.src = profile.pictureUrl;
-        img.alt = profile.displayName;
-        img.className = 'w-full h-full object-cover';
-        img.onerror = () => { avatarEl.textContent = profile.short; };
-        avatarEl.appendChild(img);
-      } else {
-        avatarEl.textContent = profile.short;
-      }
-      document.getElementById('line-user-name').textContent = profile.displayName;
-      document.getElementById('line-user-status-text').textContent = state.submittedBallot
-        ? '✅ 已完成投票 • 感謝您的參與'
-        : '✅ 已驗證 LINE 帳號 • 每人 5 票（同分均權）';
-
-      if (state.phase === 'PRE_SELECT') {
-        bannerEl.className = 'rounded-2xl px-3.5 py-2 mb-2.5 border bg-sky-50 border-sky-200 text-xs text-sky-900 shadow-sm flex items-center gap-2';
-        bannerEl.innerHTML = `<i class="fa-solid fa-snowflake text-sky-500 shrink-0"></i><span><strong>預選階段：</strong>可先挑選 5 位選手暫存，待主持人開放後再送出。</span>`;
-      } else if (state.phase === 'VOTING_OPEN') {
-        bannerEl.className = 'rounded-2xl px-3.5 py-2 mb-2.5 border bg-gradient-to-r from-rose-50 via-white to-amber-50 border-rose-300 text-xs text-rose-900 shadow-sm flex items-center gap-2';
-        bannerEl.innerHTML = `<i class="fa-solid fa-fire text-cola-red shrink-0"></i><span><strong>開放投票中：</strong>請選滿 <strong class="text-cola-red">5 位不同選手</strong>後按底部送出。</span>`;
-      } else {
-        bannerEl.className = 'rounded-2xl px-3.5 py-2 mb-2.5 border bg-amber-50 border-amber-300 text-xs text-amber-950 shadow-sm flex items-center gap-2';
-        bannerEl.innerHTML = `<i class="fa-solid fa-trophy text-amber-500 shrink-0"></i><span><strong>投票已截止：</strong>請觀看舞台大螢幕揭曉最佳人氣獎！</span>`;
-      }
-
-      // 3. Receipt View (Already Voted)
-      if (state.submittedBallot) {
-        receiptEl.classList.remove('hidden');
-        vendingEl.classList.add('hidden');
-        coolerEl.classList.add('hidden');
-
-        const votedSingers = normalizePicksArray(state.submittedBallot.picks)
-          .map(id => state.candidates.find(c => c.id === id))
-          .filter(Boolean);
-        const tsStr = new Date(state.submittedBallot.timestamp || Date.now()).toLocaleTimeString('zh-TW', {
-          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        // 裝飾氣泡
+        const bubbles = [
+          { x: 110, y: 310, r: 44, c: "rgba(245,158,11,0.14)" },
+          { x: 850, y: 260, r: 58, c: "rgba(230,0,18,0.10)" },
+          { x: 150, y: 1020, r: 64, c: "rgba(230,0,18,0.08)" },
+          { x: 840, y: 980, r: 48, c: "rgba(245,158,11,0.16)" }
+        ];
+        bubbles.forEach((b) => {
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fillStyle = b.c;
+          ctx.fill();
         });
 
-        receiptEl.innerHTML = `
-          <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 border-2 border-[#06C755] flex items-center justify-center text-[#06C755] text-2xl mb-3 shadow-md">
-            <i class="fa-solid fa-check"></i>
-          </div>
-          <h3 class="text-lg font-black text-stone-900">投票完成！感謝您的參與</h3>
-          <p class="text-xs text-stone-500 mt-1 mb-4">您的 5 票已鎖定並同步計入人氣榜（${escapeHtml(tsStr)}）</p>
-          <div class="space-y-1.5 text-left mb-4">
-            ${votedSingers.map((s, idx) => `
-              <div class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
-                <div class="min-w-0 leading-snug break-words">
-                  <span class="text-[11px] font-mono font-bold text-amber-600 mr-1">${idx + 1}.</span>
-                  <span class="text-[11px] font-mono font-bold text-cola-red mr-1">#${escapeHtml(s.num)}</span>
-                  <span class="text-xs font-black text-stone-900">${escapeHtml(s.name)}</span>
-                </div>
-                <span class="shrink-0 text-[11px] font-black text-emerald-600">1 票</span>
-              </div>
-            `).join('')}
-          </div>
-          <div class="text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-300 rounded-xl p-2.5">
-            請留意舞台大螢幕，稍後即將揭曉「最佳人氣獎」得主！
-          </div>
-        `;
-        return;
+        // 頂部經典可樂紅橫幅
+        const hdrGrad = ctx.createLinearGradient(0, 0, w, 240);
+        hdrGrad.addColorStop(0, "#F51223");
+        hdrGrad.addColorStop(0.6, "#E60012");
+        hdrGrad.addColorStop(1, "#BA000E");
+        ctx.fillStyle = hdrGrad;
+        ctx.fillRect(0, 0, w, 226);
+
+        ctx.fillStyle = "#FEF08A";
+        ctx.font = "900 30px 'Noto Sans TC', 'Microsoft JhengHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("觀眾專屬投票所", w / 2, 78);
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "900 50px 'Noto Sans TC', 'Microsoft JhengHei', sans-serif";
+        ctx.fillText(title, w / 2, 152, w - 72);
+
+        // 純白 QR 卡片
+        drawRoundRect(ctx, 130, 290, 700, 680, 40);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = "#E60012";
+        ctx.stroke();
+
+        ctx.drawImage(qrSource, 210, 348, 540, 540);
+
+        ctx.fillStyle = "#2B1B17";
+        ctx.font = "700 22px 'Noto Sans TC', 'Microsoft JhengHei', sans-serif";
+        ctx.fillText(url.length > 50 ? url.slice(0, 50) + "…" : url, w / 2, 932, 640);
+
+        // 綠色 LINE 提示膠囊
+        drawRoundRect(ctx, 200, 1018, 560, 78, 39);
+        ctx.fillStyle = "#06C755";
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "900 34px 'Noto Sans TC', 'Microsoft JhengHei', sans-serif";
+        ctx.fillText("LINE 掃碼領取 5 票應援！", w / 2, 1069);
+
+        ctx.fillStyle = "#6B534B";
+        ctx.font = "700 26px 'Noto Sans TC', 'Microsoft JhengHei', sans-serif";
+        ctx.fillText("每人 5 票均權｜選滿 5 位不同組別送出｜每帳號限投一次", w / 2, 1148);
+
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = "雲林好聲音_最佳人氣投票所_QR海報.png";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("已下載 QR 碼海報 PNG");
       }
 
-      // 4. Vending Grid & Bottom Tray
-      receiptEl.classList.add('hidden');
-      vendingEl.classList.remove('hidden');
-      coolerEl.classList.remove('hidden');
+      /* =========================================================
+       * 7. 渲染畫面
+       * ========================================================= */
+      function renderHeaderAndKpis() {
+        const pInfo = phaseTextMap(state.phase);
+        const setPhasePill = (node) => {
+          node.className = "phase-pill";
+          if (state.phase === "OPEN") node.classList.add("is-open");
+          if (state.phase === "CLOSED") node.classList.add("is-closed");
+          node.textContent = pInfo.label;
+        };
 
-      const picks = getCurrentPicks();
-      const onStageCandidate = (state.phase !== 'CLOSED' && state.onStageId)
-        ? state.candidates.find(c => c.id === state.onStageId)
-        : null;
+        setPhasePill(el["header-phase-badge"]);
+        setPhasePill(el["screen-phase-pill"]);
 
-      const spotlightBar = document.getElementById('now-singing-spotlight');
-      if (onStageCandidate) {
-        const isPicked = picks.includes(onStageCandidate.id);
-        spotlightBar.classList.remove('hidden');
-        spotlightBar.innerHTML = `
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-[#FFFBEB] via-[#FEF3C7] to-[#FFFBEB] border-2 border-amber-400 shadow-md shadow-amber-200/80">
-            <button type="button" onclick="scrollToContestantCan('${escapeHtml(onStageCandidate.id)}')" class="flex items-center gap-2 min-w-0 text-left flex-1">
-              <span class="shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-xs shadow animate-mic-live">
-                <i class="fa-solid fa-microphone-lines"></i>
-              </span>
-              <div class="min-w-0 leading-tight">
-                <div class="flex items-center gap-1">
-                  <span class="text-[10px] font-black text-amber-700">台上演唱中</span>
-                  <span class="text-[10px] font-mono font-bold text-amber-900/75">#${escapeHtml(onStageCandidate.num)}</span>
-                </div>
-                <div class="text-xs font-black text-stone-900 line-clamp-2 leading-tight break-words">${escapeHtml(onStageCandidate.name)}</div>
+        el["net-dot"].className = state.firebaseConnected ? "net-dot online" : "net-dot offline";
+        el["net-label"].textContent = state.firebaseConnected ? "即時連線" : "重新連線中";
+        el["cloud-status-badge"].textContent = state.firebaseConnected ? "● 已連線" : "● 連線中";
+
+        el["header-voter-count"].textContent = String(state.tally.voterCount);
+        el["header-vote-count"].textContent = String(state.tally.totalVotes);
+        el["kpi-voters"].textContent = String(state.tally.voterCount);
+        el["kpi-votes"].textContent = String(state.tally.totalVotes);
+        el["kpi-candidates"].textContent = String(state.candidates.length);
+        el["kpi-phase-text"].textContent = pInfo.label;
+        el["kpi-phase-sub"].textContent = pInfo.sub;
+        el["candidate-count-badge"].textContent = `${state.candidates.length} 組`;
+
+        el["btn-phase-prepare"].className = "btn-phase" + (state.phase === "PREPARE" ? " active-prepare" : "");
+        el["btn-phase-open"].className = "btn-phase" + (state.phase === "OPEN" ? " active-open" : "");
+        el["btn-phase-closed"].className = "btn-phase" + (state.phase === "CLOSED" ? " active-closed" : "");
+
+        el["btn-seed-demo"].classList.toggle("hidden", !(state.candidatesLoaded && state.candidates.length === 0));
+      }
+
+      function renderCountdown() {
+        clearInterval(state.countdownTimer);
+        state.countdownTimer = null;
+
+        const update = () => {
+          const remaining = state.countdownEnd - Date.now();
+          if (!state.countdownEnd || remaining <= 0) {
+            el["admin-countdown-display"].textContent = state.countdownEnd ? "倒數已結束" : "未設定倒數計時";
+            el["screen-countdown"].classList.add("hidden");
+            clearInterval(state.countdownTimer);
+            state.countdownTimer = null;
+            return;
+          }
+          const secTotal = Math.ceil(remaining / 1000);
+          const mins = String(Math.floor(secTotal / 60)).padStart(2, "0");
+          const secs = String(secTotal % 60).padStart(2, "0");
+          el["admin-countdown-display"].textContent = state.phase === "OPEN"
+            ? `倒數中：剩餘 ${mins}:${secs}`
+            : `已預約 ${mins}:${secs}（切到「開放投票中」時顯示給觀眾）`;
+
+          if (state.phase === "OPEN") {
+            el["screen-countdown"].textContent = `⏳ 倒數 ${mins}:${secs}`;
+            el["screen-countdown"].classList.remove("hidden");
+          } else {
+            el["screen-countdown"].classList.add("hidden");
+          }
+        };
+
+        update();
+        if (state.countdownEnd > Date.now()) {
+          state.countdownTimer = setInterval(update, 1000);
+        }
+      }
+
+      function renderOnStageControls() {
+        const cur = state.onStageId ? state.candidateMap[state.onStageId] : null;
+        if (!cur) {
+          el["admin-onstage-label"].textContent = "尚未亮燈";
+          el["screen-onstage-banner"].classList.add("hidden");
+          return;
+        }
+        const info = parseNameDisplay(cur.name);
+        el["admin-onstage-label"].textContent = `#${cur.num} ${cur.name}`;
+        el["screen-onstage-text"].textContent = `#${cur.num} ${info.shortName}`;
+        el["screen-onstage-banner"].classList.remove("hidden");
+      }
+
+      function isEditingCandidateInput() {
+        const active = document.activeElement;
+        return Boolean(active && el["candidate-list"].contains(active) && (active.tagName === "INPUT" || active.tagName === "TEXTAREA"));
+      }
+
+      function renderCandidateList(force) {
+        if (!force && isEditingCandidateInput()) {
+          // 編輯中只刷新票數與亮燈樣式，避免游標跳掉
+          Array.from(el["candidate-list"].querySelectorAll("[data-cand-id]")).forEach((row) => {
+            const cid = row.dataset.candId;
+            const badge = row.querySelector("[data-role='votes']");
+            if (badge) badge.textContent = `${state.tally.counts[cid] || 0} 票`;
+            row.classList.toggle("is-onstage", cid === state.onStageId);
+            const stageBtn = row.querySelector("[data-action='onstage']");
+            if (stageBtn) {
+              const activeStage = cid === state.onStageId;
+              stageBtn.textContent = activeStage ? "🎤 演唱中" : "亮燈";
+              stageBtn.className = activeStage ? "btn btn-gold btn-sm" : "btn btn-outline btn-sm";
+            }
+          });
+          return;
+        }
+
+        if (!state.candidatesLoaded && state.candidates.length === 0) {
+          el["candidate-list"].innerHTML = `<div style="padding:26px;text-align:center;color:#9B837A;font-size:13px;font-weight:700;">正在同步雲端名單…</div>`;
+          return;
+        }
+
+        if (state.candidates.length === 0) {
+          el["candidate-list"].innerHTML = `<div style="padding:26px;text-align:center;color:#9B837A;font-size:13px;font-weight:700;background:#FFF9F5;border:1.5px dashed #EED5C8;border-radius:14px;">目前尚未建立參賽名單，請由上方新增或批次匯入。</div>`;
+          return;
+        }
+
+        el["candidate-list"].innerHTML = state.candidates.map((c, idx) => {
+          const isOnStage = c.id === state.onStageId;
+          const isArmed = c.id === state.deleteArmedId;
+          const count = state.tally.counts[c.id] || 0;
+          return `
+            <div class="cand-row${isOnStage ? " is-onstage" : ""}" data-cand-id="${escapeHtml(c.id)}">
+              <div class="order-btns">
+                <button class="btn-order" type="button" data-action="up" ${idx === 0 ? "disabled" : ""} aria-label="上移">▲</button>
+                <button class="btn-order" type="button" data-action="down" ${idx === state.candidates.length - 1 ? "disabled" : ""} aria-label="下移">▼</button>
               </div>
-            </button>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="scrollToContestantCan('${escapeHtml(onStageCandidate.id)}')" class="w-7 h-7 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-700 text-xs flex items-center justify-center transition shadow-sm">
-                <i class="fa-solid fa-location-crosshairs"></i>
-              </button>
-              <button type="button" onclick="handleContestantCanClick('${escapeHtml(onStageCandidate.id)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition whitespace-nowrap shadow-sm ${isPicked ? 'bg-cola-red text-white' : 'bg-amber-500 hover:bg-amber-600 text-white'}">
-                ${isPicked ? '✓ 已選' : '+ 選他'}
-              </button>
+              <input class="input" type="text" data-field="num" value="${escapeHtml(c.rawNum)}" style="padding:6px 7px;text-align:center;font-size:13px;" aria-label="出場編號">
+              <input class="input" type="text" data-field="name" value="${escapeHtml(c.name)}" style="padding:6px 9px;font-size:13px;" aria-label="姓名或團體">
+              <div class="cand-actions">
+                <span class="vote-count-badge" data-role="votes">${count} 票</span>
+                <button class="btn ${isOnStage ? "btn-gold" : "btn-outline"} btn-sm" type="button" data-action="onstage">${isOnStage ? "🎤 演唱中" : "亮燈"}</button>
+                <button class="btn btn-danger btn-sm${isArmed ? " armed" : ""}" type="button" data-action="delete">${isArmed ? "再按刪除" : "刪除"}</button>
+              </div>
             </div>
-          </div>
-        `;
-      } else {
-        spotlightBar.classList.add('hidden');
-        spotlightBar.innerHTML = '';
-      }
-
-      const totalSelected = picks.length;
-      const filterBtn = document.getElementById('filter-selected-btn');
-      document.getElementById('filter-btn-label').textContent = state.filterOnlySelected ? '顯示全部' : `已選 ${totalSelected}/5`;
-      filterBtn.className = state.filterOnlySelected
-        ? 'shrink-0 px-3 py-1.5 rounded-full bg-cola-red text-white font-black text-xs transition whitespace-nowrap shadow-md shadow-rose-300/70'
-        : 'shrink-0 px-3 py-1.5 rounded-full bg-white border border-rose-200 text-xs font-black text-rose-700 shadow-sm hover:border-cola-red transition whitespace-nowrap';
-
-      const filtered = state.candidates.filter(c => {
-        if (state.filterOnlySelected) return picks.includes(c.id);
-        return true;
-      });
-
-      const gridEl = document.getElementById('contestants-grid');
-      if (!state.candidatesLoaded) {
-        document.getElementById('vending-count-label').textContent = '載入中...';
-        gridEl.innerHTML = `<div class="col-span-3 py-14 text-center text-rose-700/70 text-xs font-bold"><i class="fa-solid fa-spinner animate-spin mr-1.5"></i>正在同步參賽選手名單...</div>`;
-      } else if (filtered.length === 0) {
-        document.getElementById('vending-count-label').textContent = `共 ${state.candidates.length} 位`;
-        gridEl.innerHTML = `<div class="col-span-3 py-12 text-center text-stone-500 text-xs font-bold">尚未選擇任何選手，點右上角「顯示全部」開始挑選吧！</div>`;
-      } else {
-        document.getElementById('vending-count-label').textContent = state.filterOnlySelected ? `已選 ${filtered.length} 位` : `共 ${state.candidates.length} 位`;
-        gridEl.innerHTML = filtered.map(c => renderCanCardHTML(c, picks.includes(c.id), Boolean(onStageCandidate && onStageCandidate.id === c.id))).join('');
-      }
-
-      // Slim 5-slot tray
-      document.getElementById('cooler-count-badge').textContent = `${totalSelected} / 5 票`;
-      let slotsHTML = '';
-      for (let i = 0; i < 5; i++) {
-        const cid = picks[i];
-        const c = cid ? state.candidates.find(x => x.id === cid) : null;
-        if (c) {
-          slotsHTML += `
-            <button type="button" onclick="handleContestantCanClick('${escapeHtml(c.id)}')" class="relative rounded-xl px-1 py-1.5 bg-gradient-to-b from-[#FF3B47] to-[#D91624] border border-red-400 shadow-sm shadow-rose-300/70 hover:brightness-105 cursor-pointer flex flex-col items-center justify-center min-h-[42px] transition">
-              <span class="text-[9px] font-mono font-bold text-amber-200 leading-none">#${escapeHtml(c.num)}</span>
-              <span class="text-[11px] font-black text-white truncate w-full text-center leading-tight mt-0.5">${escapeHtml(getShortDisplayName(c.name))}</span>
-            </button>
           `;
+        }).join("");
+      }
+
+      function renderVotesLog() {
+        const rows = state.tally.logRows;
+        const mismatchCount = rows.filter((r) => r.validCount !== CLOUD_CONFIG.requiredVotes || r.missingCount > 0).length;
+        el["votes-log-summary"].textContent = rows.length === 0
+          ? "目前尚無投票紀錄"
+          : `共 ${rows.length} 位 LINE 觀眾完成投票（有效票合計 ${state.tally.totalVotes} 票${mismatchCount > 0 ? `，另有 ${mismatchCount} 筆歷史異動紀錄` : ""}）`;
+
+        el["votes-log-wrap"].classList.toggle("hidden", !state.showVotesLog);
+        el["btn-toggle-log"].textContent = state.showVotesLog ? "收合明細" : "展開明細";
+
+        if (!state.showVotesLog) return;
+        if (rows.length === 0) {
+          el["votes-log-body"].innerHTML = `<tr><td colspan="4" style="text-align:center;color:#9B837A;padding:18px;">尚無選票資料</td></tr>`;
+          return;
+        }
+
+        el["votes-log-body"].innerHTML = rows.slice(0, 200).map((r) => {
+          const pickLabels = r.pickIds.map((id) => {
+            const c = state.candidateMap[id];
+            if (!c) return `${id}(已刪)`;
+            return `#${c.num} ${parseNameDisplay(c.name).shortName}`;
+          }).join("、");
+          const status = (r.validCount === CLOUD_CONFIG.requiredVotes && r.missingCount === 0)
+            ? `<span style="color:#166534;font-weight:900;">✓ 正常</span>`
+            : `<span style="color:#B45309;font-weight:900;">待留意 (${r.validCount}/5)</span>`;
+          return `
+            <tr>
+              <td style="white-space:nowrap;">${escapeHtml(formatTaiwanTime(r.createdAt))}</td>
+              <td style="font-weight:900;">${escapeHtml(r.displayName)}</td>
+              <td>${escapeHtml(pickLabels || "—")}</td>
+              <td style="white-space:nowrap;">${status}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function renderBigScreen() {
+        const isClosed = state.phase === "CLOSED";
+        el["screen-blind-view"].classList.toggle("hidden", isClosed);
+        el["screen-reveal-view"].classList.toggle("hidden", !isClosed);
+        el["btn-screen-toggle-counts"].classList.toggle("hidden", isClosed);
+        el["btn-screen-toggle-spoiler"].classList.toggle("hidden", !isClosed);
+
+        el["btn-screen-toggle-counts"].classList.toggle("active", state.showBlindCounts);
+        el["btn-screen-toggle-counts"].textContent = state.showBlindCounts ? "👁 顯示盲盒票數" : "🙈 隱藏盲盒票數";
+
+        el["btn-screen-toggle-spoiler"].classList.toggle("active", state.hideChampionSpoiler);
+        el["btn-screen-toggle-spoiler"].textContent = state.hideChampionSpoiler ? "🎉 揭曉最佳人氣王！" : "🔒 暫時遮蓋人氣王";
+
+        el["screen-voter-num"].textContent = String(state.tally.voterCount);
+        el["screen-vote-num"].textContent = String(state.tally.totalVotes);
+
+        if (!isClosed) {
+          const top8 = state.tally.ranked.slice(0, 8);
+          if (top8.length === 0) {
+            el["blind-grid"].innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px 16px;color:#9B837A;font-size:18px;font-weight:900;">尚未建立參賽名單</div>`;
+            return;
+          }
+          el["blind-grid"].innerHTML = top8.map((c, idx) => {
+            const rank = idx + 1;
+            const voteText = state.showBlindCounts ? `${c.votes} 票` : "激戰中";
+            return `
+              <div class="blind-card${rank === 1 ? " rank-1" : rank <= 4 ? " rank-" + rank : ""}">
+                <span class="blind-rank-pill">${rank === 1 ? "👑 領先 #1" : `第 ${rank} 名`}</span>
+                <div class="blind-bottle-wrap">${buildContourBottleSvg("?", "mystery")}</div>
+                <div style="font-size:14px;font-weight:900;color:#6B534B;">神秘組別</div>
+                <div class="blind-votes">${escapeHtml(voteText)}</div>
+              </div>
+            `;
+          }).join("");
+          return;
+        }
+
+        // 揭曉模式
+        const { maxVotes, leaders, isTie, ranked } = state.tally;
+
+        if (maxVotes === 0 || leaders.length === 0) {
+          el["reveal-spotlight"].innerHTML = `
+            <span class="spotlight-kicker">最佳人氣獎結果</span>
+            <div style="font-size:24px;font-weight:900;color:#6B534B;margin:14px 0;">目前尚無有效票數紀錄</div>
+          `;
+        } else if (state.hideChampionSpoiler) {
+          el["reveal-spotlight"].innerHTML = `
+            <span class="spotlight-kicker is-tie">🥁 準備揭曉</span>
+            <div class="winners-row">
+              <div class="winner-item">
+                <div class="winner-bottle">${buildContourBottleSvg("?", "mystery")}</div>
+                <div class="winner-name">最佳人氣王即將誕生！</div>
+                <div class="winner-votes">${maxVotes} 票</div>
+                <button id="btn-reveal-now" class="btn btn-red" type="button" style="margin-top:14px;padding:12px 28px;font-size:17px;">🎉 點擊揭曉冠軍！</button>
+              </div>
+            </div>
+          `;
+          const revealNowBtn = document.getElementById("btn-reveal-now");
+          if (revealNowBtn) {
+            revealNowBtn.addEventListener("click", () => {
+              state.hideChampionSpoiler = false;
+              renderBigScreen();
+              playFanfare();
+              launchConfetti();
+            });
+          }
         } else {
-          slotsHTML += `<div class="rounded-xl bg-rose-50/70 border border-dashed border-rose-300 flex items-center justify-center min-h-[42px] text-[10px] font-bold text-rose-300 font-mono">${i + 1}</div>`;
+          const kickerText = isTie
+            ? "⚖️ 最高票並列（請依現場評審分數裁決）"
+            : "🏆 雲林好聲音・最佳人氣王 🏆";
+
+          el["reveal-spotlight"].innerHTML = `
+            <span class="spotlight-kicker${isTie ? " is-tie" : ""}">${kickerText}</span>
+            <div class="winners-row">
+              ${leaders.map((w) => {
+                const info = parseNameDisplay(w.name);
+                return `
+                  <div class="winner-item">
+                    <div class="winner-bottle">${buildContourBottleSvg(w.num, "gold")}</div>
+                    <div class="winner-name">#${escapeHtml(w.num)} ${escapeHtml(info.isGroup && info.title ? info.title : w.name)}</div>
+                    ${info.isGroup && info.title ? `<div class="winner-members">${escapeHtml(info.members.join("、"))}</div>` : ""}
+                    <div class="winner-votes">${w.votes} 票</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        }
+
+        // 完整排行榜（若正在遮蓋人氣王，則暫隱第一名列）
+        const listToShow = (state.hideChampionSpoiler && maxVotes > 0)
+          ? ranked.filter((c) => c.votes < maxVotes)
+          : ranked;
+
+        if (listToShow.length === 0) {
+          el["reveal-full-list"].innerHTML = `<div style="text-align:center;padding:24px;color:#9B837A;font-weight:700;">等待揭曉其餘名次…</div>`;
+          return;
+        }
+
+        el["reveal-full-list"].innerHTML = listToShow.map((c) => {
+          const trueRank = ranked.findIndex((r) => r.votes === c.votes) + 1;
+          const isTop = maxVotes > 0 && c.votes === maxVotes;
+          const pct = maxVotes > 0 ? Math.max(4, Math.round((c.votes / maxVotes) * 100)) : 0;
+          const info = parseNameDisplay(c.name);
+          const medal = c.votes === 0 ? `${trueRank}`
+            : trueRank === 1 ? "🥇"
+            : trueRank === 2 ? "🥈"
+            : trueRank === 3 ? "🥉"
+            : `${trueRank}`;
+
+          return `
+            <div class="rank-row${isTop ? " is-top" : ""}">
+              <div class="rank-medal">${medal}</div>
+              <div class="rank-num">#${escapeHtml(c.num)}</div>
+              <div class="rank-name">
+                ${escapeHtml(info.isGroup && info.title ? info.title : c.name)}
+                ${info.isGroup && info.title ? `<small>${escapeHtml(info.members.join("、"))}</small>` : ""}
+              </div>
+              <div class="rank-bar-track"><div class="rank-bar-fill" style="width:${pct}%"></div></div>
+              <div class="rank-votes">${c.votes} 票</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderAll(forceCandidateList) {
+        computeTally();
+        renderHeaderAndKpis();
+        renderCountdown();
+        renderOnStageControls();
+        renderCandidateList(forceCandidateList);
+        renderVotesLog();
+        renderBigScreen();
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const isScreen = tab === "screen";
+        el["app-header"].classList.toggle("hidden", isScreen);
+        el["main-container"].classList.toggle("screen-mode", isScreen);
+
+        el["view-admin"].classList.toggle("hidden", tab !== "admin");
+        el["view-screen"].classList.toggle("hidden", tab !== "screen");
+        el["view-cloud"].classList.toggle("hidden", tab !== "cloud");
+
+        el["tab-admin"].classList.toggle("active", tab === "admin");
+        el["tab-screen"].classList.toggle("active", tab === "screen");
+        el["tab-cloud"].classList.toggle("active", tab === "cloud");
+
+        if (isScreen) {
+          refreshAllQrCodes();
+          renderBigScreen();
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      /* =========================================================
+       * 8. Firebase 寫入操作（全部採局部 update，防覆蓋票數）
+       * ========================================================= */
+      function ensureDb() {
+        if (!state.db) {
+          showToast("Firebase 尚未連線完成，請稍候");
+          return false;
+        }
+        return true;
+      }
+
+      async function setPhase(newPhase) {
+        if (!ensureDb()) return;
+        try {
+          await state.db.ref("config").update({ phase: newPhase });
+          showToast(`已切換為「${phaseTextMap(newPhase).label}」`);
+          if (newPhase === "CLOSED" && state.activeTab === "screen") {
+            playFanfare();
+            launchConfetti();
+          }
+        } catch (err) {
+          console.error(err);
+          showToast("切換階段失敗：" + (err.message || "權限或網路錯誤"));
         }
       }
-      document.getElementById('cooler-slots-container').innerHTML = slotsHTML;
 
-      // Submit Button
-      const submitBtn = document.getElementById('submit-btn');
-      if (state.phase === 'PRE_SELECT') {
-        submitBtn.disabled = true;
-        submitBtn.className = 'w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm bg-sky-100 text-sky-800 border border-sky-200 cursor-not-allowed flex items-center justify-center gap-2';
-        submitBtn.innerHTML = `<i class="fa-solid fa-lock text-xs"></i><span>已暫存 ${totalSelected}/5（等待開放投票）</span>`;
-      } else if (state.phase === 'CLOSED') {
-        submitBtn.disabled = true;
-        submitBtn.className = 'w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm bg-stone-200 text-stone-500 border border-stone-300 cursor-not-allowed flex items-center justify-center gap-2';
-        submitBtn.innerHTML = `<i class="fa-solid fa-flag-checkered text-xs"></i><span>投票已截止</span>`;
-      } else if (totalSelected < 5) {
-        submitBtn.disabled = true;
-        submitBtn.className = 'w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm bg-rose-100 text-rose-600 border border-rose-200 cursor-not-allowed flex items-center justify-center gap-2';
-        submitBtn.innerHTML = `<span>還差 ${5 - totalSelected} 位即可送出</span>`;
+      async function setCountdownMinutes(mins) {
+        if (!ensureDb()) return;
+        const n = Number(mins);
+        if (!Number.isFinite(n) || n <= 0 || n > 120) {
+          showToast("請輸入 1 到 120 之間的分鐘數");
+          return;
+        }
+        const endAt = Date.now() + Math.round(n * 60 * 1000);
+        try {
+          await state.db.ref("config").update({ countdownEnd: endAt });
+          showToast(`已設定倒數 ${n} 分鐘`);
+        } catch (err) {
+          showToast("設定倒數失敗");
+        }
+      }
+
+      async function clearCountdown() {
+        if (!ensureDb()) return;
+        try {
+          await state.db.ref("config").update({ countdownEnd: 0 });
+          showToast("已清除倒數計時");
+        } catch (err) {
+          showToast("清除倒數失敗");
+        }
+      }
+
+      async function setOnStageId(cid) {
+        if (!ensureDb()) return;
+        const nextId = (cid && state.onStageId === cid) ? "" : (cid || "");
+        try {
+          await state.db.ref("config").update({ onStageId: nextId });
+          if (nextId && state.candidateMap[nextId]) {
+            const c = state.candidateMap[nextId];
+            showToast(`🎤 已亮燈：#${c.num} ${parseNameDisplay(c.name).shortName}`);
+          } else {
+            showToast("已熄滅演唱聚光燈");
+          }
+        } catch (err) {
+          showToast("更新亮燈失敗");
+        }
+      }
+
+      function stepOnStage(dir) {
+        if (state.candidates.length === 0) return;
+        const curIdx = state.candidates.findIndex((c) => c.id === state.onStageId);
+        let nextIdx;
+        if (curIdx < 0) {
+          nextIdx = dir > 0 ? 0 : state.candidates.length - 1;
+        } else {
+          nextIdx = (curIdx + dir + state.candidates.length) % state.candidates.length;
+        }
+        setOnStageId(state.candidates[nextIdx].id);
+      }
+
+      function generateCandidateId(rawNum) {
+        const cleanNum = String(rawNum || "").replace(/[^\w]/g, "");
+        if (cleanNum) {
+          const base = "c" + cleanNum.padStart(2, "0");
+          if (!state.candidateMap[base]) return base;
+        }
+        let id = "";
+        do {
+          id = "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        } while (state.candidateMap[id]);
+        return id;
+      }
+
+      function getNextOrder() {
+        if (state.candidates.length === 0) return 0;
+        return Math.max(...state.candidates.map((c) => c.order)) + 1;
+      }
+
+      async function addSingleCandidate() {
+        if (!ensureDb()) return;
+        const numRaw = el["input-add-num"].value.trim().replace(/^#+/, "");
+        const nameRaw = el["input-add-name"].value.trim();
+        if (!nameRaw) {
+          showToast("請輸入選手姓名或團體名稱");
+          el["input-add-name"].focus();
+          return;
+        }
+        const num = numRaw || String(state.candidates.length + 1).padStart(2, "0");
+        const id = generateCandidateId(num);
+        const order = getNextOrder();
+        try {
+          await state.db.ref(`candidates/${id}`).set({
+            id: id,
+            num: formatNumberBadge(num),
+            order: order,
+            name: nameRaw,
+            votes: 0
+          });
+          el["input-add-num"].value = "";
+          el["input-add-name"].value = "";
+          showToast(`已新增 #${formatNumberBadge(num)} ${parseNameDisplay(nameRaw).shortName}`);
+        } catch (err) {
+          showToast("新增失敗：" + (err.message || "網路錯誤"));
+        }
+      }
+
+      async function bulkImportCandidates() {
+        if (!ensureDb()) return;
+        const raw = el["input-bulk-text"].value;
+        const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (lines.length === 0) {
+          showToast("請先貼上要匯入的名單");
+          return;
+        }
+
+        const updates = {};
+        let order = getNextOrder();
+        let addedCount = 0;
+
+        lines.forEach((line, idx) => {
+          const match = line.match(/^#?(\S+)[\s\t\u3000]+(.+)$/);
+          let num, name;
+          if (match) {
+            num = formatNumberBadge(match[1]);
+            name = match[2].trim();
+          } else {
+            num = formatNumberBadge(state.candidates.length + idx + 1);
+            name = line;
+          }
+          if (!name) return;
+
+          const id = generateCandidateId(num + "_" + idx);
+          const safeId = updates[id] ? `${id}_${Date.now().toString(36)}` : id;
+          updates[safeId] = {
+            id: safeId,
+            num: num,
+            order: order++,
+            name: name,
+            votes: 0
+          };
+          // 避免同一批內 ID 衝突
+          state.candidateMap[safeId] = updates[safeId];
+          addedCount += 1;
+        });
+
+        if (addedCount === 0) return;
+
+        try {
+          await state.db.ref("candidates").update(updates);
+          el["input-bulk-text"].value = "";
+          showToast(`已成功匯入 ${addedCount} 組參賽名單`);
+        } catch (err) {
+          showToast("批次匯入失敗：" + (err.message || "網路錯誤"));
+        }
+      }
+
+      async function updateCandidateField(cid, field, rawVal) {
+        if (!ensureDb() || !state.candidateMap[cid]) return;
+        const cleaned = field === "num" ? formatNumberBadge(rawVal) : String(rawVal || "").trim();
+        if (field === "name" && !cleaned) {
+          showToast("選手姓名不能空白");
+          renderCandidateList(true);
+          return;
+        }
+        const cur = state.candidateMap[cid];
+        if (field === "num" && cleaned === cur.num) return;
+        if (field === "name" && cleaned === cur.name) return;
+
+        const patch = {};
+        patch[field] = cleaned;
+        try {
+          await state.db.ref(`candidates/${cid}`).update(patch);
+          showToast(`已更新 #${field === "num" ? cleaned : cur.num}`);
+        } catch (err) {
+          showToast("儲存失敗，請重試");
+        }
+      }
+
+      async function moveCandidateOrder(cid, dir) {
+        if (!ensureDb()) return;
+        const list = state.candidates.slice();
+        const idx = list.findIndex((c) => c.id === cid);
+        const target = idx + dir;
+        if (idx < 0 || target < 0 || target >= list.length) return;
+
+        const tmp = list[idx];
+        list[idx] = list[target];
+        list[target] = tmp;
+
+        const updates = {};
+        list.forEach((c, i) => {
+          updates[`${c.id}/order`] = i;
+        });
+        try {
+          await state.db.ref("candidates").update(updates);
+        } catch (err) {
+          showToast("調序失敗");
+        }
+      }
+
+      async function sortCandidatesByNumber() {
+        if (!ensureDb() || state.candidates.length === 0) return;
+        const sorted = state.candidates.slice().sort((a, b) => {
+          if (a.numericNum !== b.numericNum) return a.numericNum - b.numericNum;
+          return a.num.localeCompare(b.num, "zh-Hant");
+        });
+        const updates = {};
+        sorted.forEach((c, i) => {
+          updates[`${c.id}/order`] = i;
+        });
+        try {
+          await state.db.ref("candidates").update(updates);
+          showToast("已依編號重新排序（未動到任何票數）");
+        } catch (err) {
+          showToast("重新排序失敗");
+        }
+      }
+
+      async function syncRecalcStoredVotes() {
+        if (!ensureDb() || state.candidates.length === 0) return;
+        computeTally();
+        const updates = {};
+        state.candidates.forEach((c) => {
+          updates[`${c.id}/votes`] = state.tally.counts[c.id] || 0;
+        });
+        try {
+          await state.db.ref("candidates").update(updates);
+          showToast("已依 /votes 同步重算各組票數欄位");
+        } catch (err) {
+          showToast("同步重算失敗");
+        }
+      }
+
+      async function handleDeleteCandidate(cid) {
+        if (!ensureDb() || !state.candidateMap[cid]) return;
+        if (state.deleteArmedId !== cid) {
+          state.deleteArmedId = cid;
+          const cnt = state.tally.counts[cid] || 0;
+          showToast(cnt > 0 ? `此組已有 ${cnt} 票！3.5 秒內再按一次確認刪除` : "3.5 秒內再按一次確認刪除");
+          renderCandidateList(true);
+          clearTimeout(state.deleteArmTimer);
+          state.deleteArmTimer = setTimeout(() => {
+            state.deleteArmedId = "";
+            renderCandidateList(false);
+          }, 3500);
+          return;
+        }
+        clearTimeout(state.deleteArmTimer);
+        state.deleteArmedId = "";
+        try {
+          await state.db.ref(`candidates/${cid}`).remove();
+          if (state.onStageId === cid) {
+            await state.db.ref("config").update({ onStageId: "" });
+          }
+          showToast("已刪除該組別");
+        } catch (err) {
+          showToast("刪除失敗：" + (err.message || "網路錯誤"));
+        }
+      }
+
+      async function seedDemoCandidates() {
+        if (!ensureDb()) return;
+        const demos = [
+          { id: "c01", num: "01", order: 0, name: "林宥嘉", votes: 0 },
+          { id: "c02", num: "02", order: 1, name: "星光合唱團（陳小明、王小華、張志豪）", votes: 0 },
+          { id: "c03", num: "03", order: 2, name: "李小美、許大偉、黃冠宇", votes: 0 },
+          { id: "c04", num: "04", order: 3, name: "周怡君", votes: 0 }
+        ];
+        const updates = {};
+        demos.forEach((d) => { updates[d.id] = d; });
+        try {
+          await state.db.ref("candidates").update(updates);
+          showToast("已載入 4 組測試範例（含團體排版）");
+        } catch (err) {
+          showToast("載入範例失敗");
+        }
+      }
+
+      async function handleResetVotes() {
+        if (!ensureDb()) return;
+        if (!state.resetArmed) {
+          state.resetArmed = true;
+          el["btn-reset-votes"].classList.add("armed");
+          el["btn-reset-votes"].textContent = "確認清空歸零！";
+          showToast("危險操作：3.5 秒內再按一次即清空 /votes 並回到預選冰鎮中");
+          clearTimeout(state.resetArmTimer);
+          state.resetArmTimer = setTimeout(() => {
+            state.resetArmed = false;
+            el["btn-reset-votes"].classList.remove("armed");
+            el["btn-reset-votes"].textContent = "清空全場得票歸零";
+          }, 3500);
+          return;
+        }
+        clearTimeout(state.resetArmTimer);
+        state.resetArmed = false;
+        el["btn-reset-votes"].classList.remove("armed");
+        el["btn-reset-votes"].textContent = "清空全場得票歸零";
+
+        try {
+          await state.db.ref("votes").remove();
+          const candUpdates = {};
+          state.candidates.forEach((c) => { candUpdates[`${c.id}/votes`] = 0; });
+          if (Object.keys(candUpdates).length > 0) {
+            await state.db.ref("candidates").update(candUpdates);
+          }
+          await state.db.ref("config").update({ phase: "PREPARE", countdownEnd: 0, onStageId: "" });
+          showToast("已清空全場測試票並回到「預選冰鎮中」");
+        } catch (err) {
+          const code = err && err.code ? String(err.code) : "";
+          if (code.includes("PERMISSION_DENIED")) {
+            showToast("已鎖定防灌票規則無法直接清空，請至 Firebase Console 手動刪除 votes 節點");
+          } else {
+            showToast("清空失敗：" + (err.message || "網路錯誤"));
+          }
+        }
+      }
+
+      function exportRankingCsv() {
+        computeTally();
+        const rows = [["名次", "出場編號", "組別名稱", "團體成員", "有效得票數"]];
+        state.tally.ranked.forEach((c) => {
+          const rank = state.tally.ranked.findIndex((r) => r.votes === c.votes) + 1;
+          const info = parseNameDisplay(c.name);
+          rows.push([
+            rank,
+            c.num,
+            info.isGroup && info.title ? info.title : c.name,
+            info.isGroup ? info.members.join("、") : "",
+            c.votes
+          ]);
+        });
+        triggerDownloadCsv("雲林好聲音_人氣獎排行.csv", rows);
+        showToast("已匯出名次統計 CSV");
+      }
+
+      function exportVotesCsv() {
+        computeTally();
+        const rows = [["送出時間", "LINE UID", "LINE 暱稱", "第1票", "第2票", "第3票", "第4票", "第5票"]];
+        state.tally.logRows.forEach((r) => {
+          const labels = [0, 1, 2, 3, 4].map((i) => {
+            const id = r.pickIds[i];
+            if (!id) return "";
+            const c = state.candidateMap[id];
+            return c ? `#${c.num} ${c.name}` : id;
+          });
+          rows.push([formatTaiwanTime(r.createdAt), r.uid, r.displayName, ...labels]);
+        });
+        triggerDownloadCsv("雲林好聲音_人氣投票明細.csv", rows);
+        showToast("已匯出選票稽核明細 CSV");
+      }
+
+      /* =========================================================
+       * 9. Firebase 監聽初始化
+       * ========================================================= */
+      function initFirebase() {
+        if (typeof firebase === "undefined") {
+          showToast("Firebase 元件載入失敗，請檢查網路");
+          return;
+        }
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp({ databaseURL: CLOUD_CONFIG.databaseURL });
+          }
+          state.db = firebase.database();
+
+          state.db.ref(".info/connected").on("value", (snap) => {
+            state.firebaseConnected = snap.val() === true;
+            renderHeaderAndKpis();
+          });
+
+          state.db.ref("config").on("value", (snap) => {
+            const cfg = snap.val() || {};
+            const nextPhase = normalizePhase(cfg.phase);
+            const justClosed = nextPhase === "CLOSED" && state.lastCelebratedPhase && state.lastCelebratedPhase !== "CLOSED";
+            state.phase = nextPhase;
+            state.lastCelebratedPhase = nextPhase;
+            state.onStageId = cfg.onStageId ? String(cfg.onStageId).trim() : "";
+            const rawEnd = Number(cfg.countdownEnd || cfg.endTime || 0);
+            state.countdownEnd = Number.isFinite(rawEnd) ? rawEnd : 0;
+            renderAll(false);
+            if (justClosed && state.activeTab === "screen" && !state.hideChampionSpoiler) {
+              playFanfare();
+              launchConfetti();
+            }
+          });
+
+          state.db.ref("candidates").on("value", (snap) => {
+            const list = normalizeCandidates(snap.val());
+            const map = {};
+            list.forEach((c) => { map[c.id] = c; });
+            state.candidates = list;
+            state.candidateMap = map;
+            state.candidatesLoaded = true;
+            renderAll(false);
+          });
+
+          state.db.ref("votes").on("value", (snap) => {
+            state.votesRaw = snap.val() || {};
+            renderAll(false);
+          });
+        } catch (err) {
+          console.error(err);
+          showToast("Firebase 初始化失敗");
+        }
+      }
+
+      /* =========================================================
+       * 10. 事件綁定
+       * ========================================================= */
+      function bindEvents() {
+        el["tab-admin"].addEventListener("click", () => switchTab("admin"));
+        el["tab-screen"].addEventListener("click", () => switchTab("screen"));
+        el["tab-cloud"].addEventListener("click", () => switchTab("cloud"));
+        el["btn-quick-screen"].addEventListener("click", () => switchTab("screen"));
+        el["btn-screen-back"].addEventListener("click", () => switchTab("admin"));
+
+        el["btn-sound"].addEventListener("click", toggleSound);
+        el["btn-screen-sound"].addEventListener("click", toggleSound);
+
+        el["btn-phase-prepare"].addEventListener("click", () => setPhase("PREPARE"));
+        el["btn-phase-open"].addEventListener("click", () => setPhase("OPEN"));
+        el["btn-phase-closed"].addEventListener("click", () => setPhase("CLOSED"));
+
+        el["btn-cd-3"].addEventListener("click", () => setCountdownMinutes(3));
+        el["btn-cd-5"].addEventListener("click", () => setCountdownMinutes(5));
+        el["btn-cd-10"].addEventListener("click", () => setCountdownMinutes(10));
+        el["btn-cd-custom"].addEventListener("click", () => setCountdownMinutes(el["input-countdown-mins"].value));
+        el["btn-cd-clear"].addEventListener("click", clearCountdown);
+
+        el["btn-onstage-prev"].addEventListener("click", () => stepOnStage(-1));
+        el["btn-onstage-next"].addEventListener("click", () => stepOnStage(1));
+        el["btn-onstage-clear"].addEventListener("click", () => setOnStageId(""));
+
+        el["qr-url-input"].addEventListener("input", () => {
+          try { localStorage.setItem(STORAGE_KEYS.qrUrl, el["qr-url-input"].value.trim()); } catch (e) {}
+          refreshAllQrCodes();
+        });
+        el["qr-title-input"].addEventListener("input", () => {
+          try { localStorage.setItem(STORAGE_KEYS.qrTitle, el["qr-title-input"].value); } catch (e) {}
+        });
+        el["btn-qr-liff"].addEventListener("click", () => {
+          el["qr-url-input"].value = CLOUD_CONFIG.liffUrl;
+          try { localStorage.setItem(STORAGE_KEYS.qrUrl, CLOUD_CONFIG.liffUrl); } catch (e) {}
+          refreshAllQrCodes();
+          showToast("已切換為 LINE LIFF 領票網址");
+        });
+        el["btn-qr-github"].addEventListener("click", () => {
+          el["qr-url-input"].value = CLOUD_CONFIG.githubIndexUrl;
+          try { localStorage.setItem(STORAGE_KEYS.qrUrl, CLOUD_CONFIG.githubIndexUrl); } catch (e) {}
+          refreshAllQrCodes();
+          showToast("已切換為 GitHub Pages 備用網址");
+        });
+        el["btn-qr-download"].addEventListener("click", downloadQrPoster);
+        el["btn-qr-copy"].addEventListener("click", () => copyText(el["qr-url-input"].value.trim() || CLOUD_CONFIG.liffUrl, "已複製投票網址"));
+
+        el["btn-add-candidate"].addEventListener("click", addSingleCandidate);
+        el["input-add-name"].addEventListener("keydown", (e) => {
+          if (e.key === "Enter") addSingleCandidate();
+        });
+        el["btn-bulk-import"].addEventListener("click", bulkImportCandidates);
+        el["btn-sort-by-num"].addEventListener("click", sortCandidatesByNumber);
+        el["btn-recalc-votes"].addEventListener("click", syncRecalcStoredVotes);
+        el["btn-export-rank-csv"].addEventListener("click", exportRankingCsv);
+        el["btn-seed-demo"].addEventListener("click", seedDemoCandidates);
+
+        // 選手列事件委派
+        el["candidate-list"].addEventListener("click", (evt) => {
+          const btn = evt.target.closest("button[data-action]");
+          const row = evt.target.closest("[data-cand-id]");
+          if (!btn || !row) return;
+          const cid = row.dataset.candId;
+          const action = btn.dataset.action;
+          if (action === "up") moveCandidateOrder(cid, -1);
+          else if (action === "down") moveCandidateOrder(cid, 1);
+          else if (action === "onstage") setOnStageId(cid);
+          else if (action === "delete") handleDeleteCandidate(cid);
+        });
+
+        el["candidate-list"].addEventListener("change", (evt) => {
+          const input = evt.target;
+          const row = input.closest("[data-cand-id]");
+          if (!row || !input.dataset.field) return;
+          updateCandidateField(row.dataset.candId, input.dataset.field, input.value);
+        });
+
+        el["candidate-list"].addEventListener("keydown", (evt) => {
+          if (evt.key === "Enter" && evt.target.dataset && evt.target.dataset.field) {
+            evt.target.blur();
+          }
+        });
+
+        el["btn-toggle-log"].addEventListener("click", () => {
+          state.showVotesLog = !state.showVotesLog;
+          renderVotesLog();
+        });
+        el["btn-export-votes-csv"].addEventListener("click", exportVotesCsv);
+        el["btn-reset-votes"].addEventListener("click", handleResetVotes);
+
+        // 大螢幕工具
+        el["btn-screen-toggle-counts"].addEventListener("click", () => {
+          state.showBlindCounts = !state.showBlindCounts;
+          renderBigScreen();
+        });
+        el["btn-screen-toggle-spoiler"].addEventListener("click", () => {
+          state.hideChampionSpoiler = !state.hideChampionSpoiler;
+          renderBigScreen();
+          if (!state.hideChampionSpoiler) {
+            playFanfare();
+            launchConfetti();
+          }
+        });
+        el["btn-screen-celebrate"].addEventListener("click", () => {
+          playFanfare();
+          launchConfetti();
+        });
+        el["btn-screen-fullscreen"].addEventListener("click", () => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => showToast("瀏覽器未允許全螢幕，可改按 F11"));
+          } else {
+            document.exitFullscreen?.();
+          }
+        });
+
+        // 雲端複製
+        el["copy-db-url"].addEventListener("click", () => copyText(CLOUD_CONFIG.databaseURL, "已複製 Firebase 網址"));
+        el["copy-liff-id"].addEventListener("click", () => copyText(CLOUD_CONFIG.liffId, "已複製 LIFF ID"));
+        el["copy-liff-url"].addEventListener("click", () => copyText(CLOUD_CONFIG.liffUrl, "已複製 LINE LIFF 網址"));
+        el["copy-index-url"].addEventListener("click", () => copyText(CLOUD_CONFIG.githubIndexUrl, "已複製觀眾端網址"));
+        el["copy-admin-url"].addEventListener("click", () => copyText(CLOUD_CONFIG.githubAdminUrl, "已複製控台網址"));
+
+        const prodJson = JSON.stringify(PROD_RULES_OBJ, null, 2);
+        const testJson = JSON.stringify(TEST_RULES_OBJ, null, 2);
+        el["rules-prod-pre"].textContent = prodJson;
+        el["rules-test-pre"].textContent = testJson;
+        el["btn-copy-rules-prod"].addEventListener("click", () => copyText(prodJson, "已複製正式防灌票規則 JSON"));
+        el["btn-copy-rules-test"].addEventListener("click", () => copyText(testJson, "已複製測試全開規則 JSON"));
+      }
+
+      /* =========================================================
+       * 11. 啟動
+       * ========================================================= */
+      function boot() {
+        cacheElements();
+        initSound();
+
+        try {
+          const savedUrl = localStorage.getItem(STORAGE_KEYS.qrUrl);
+          if (savedUrl) el["qr-url-input"].value = savedUrl;
+          const savedTitle = localStorage.getItem(STORAGE_KEYS.qrTitle);
+          if (savedTitle) el["qr-title-input"].value = savedTitle;
+        } catch (e) {}
+
+        bindEvents();
+        refreshAllQrCodes();
+        renderAll(true);
+        initFirebase();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
       } else {
-        submitBtn.disabled = false;
-        submitBtn.className = 'w-full py-3 px-4 rounded-xl font-black text-sm bg-gradient-to-r from-[#FF2D3B] via-[#E61D2B] to-[#C81220] hover:brightness-110 active:scale-[0.98] text-white shadow-lg shadow-rose-400/50 cursor-pointer flex items-center justify-center gap-2 transition';
-        submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane text-xs"></i><span>送出這 5 票</span>`;
+        boot();
       }
-
-      requestAnimationFrame(syncHeaderHeightVar);
-    }
-
-    /* ---------------- 7. BACKGROUND FIZZ CANVAS (BRIGHT POP BUBBLES) ---------------- */
-    function initFizzCanvas() {
-      const canvas = document.getElementById('fizz-bg-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      let width = canvas.width = window.innerWidth;
-      let height = canvas.height = window.innerHeight;
-      window.addEventListener('resize', () => {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
-        syncHeaderHeightVar();
-      });
-      const bubbles = Array.from({ length: 32 }, (_, idx) => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        r: Math.random() * 5 + 2,
-        speed: Math.random() * 0.9 + 0.35,
-        wobble: Math.random() * Math.PI * 2,
-        tone: idx % 3
-      }));
-      function animate() {
-        ctx.clearRect(0, 0, width, height);
-        for (const b of bubbles) {
-          b.y -= b.speed;
-          b.wobble += 0.03;
-          if (b.y < -12) { b.y = height + 12; b.x = Math.random() * width; }
-          ctx.beginPath();
-          ctx.arc(b.x + Math.sin(b.wobble) * 0.8, b.y, b.r, 0, Math.PI * 2);
-          ctx.fillStyle = b.tone === 0
-            ? 'rgba(230, 29, 43, 0.14)'
-            : b.tone === 1
-              ? 'rgba(251, 191, 36, 0.22)'
-              : 'rgba(255, 255, 255, 0.72)';
-          ctx.fill();
-        }
-        requestAnimationFrame(animate);
-      }
-      animate();
-    }
-
-    /* ---------------- 8. BOOT (PARALLEL LINE + FIREBASE) ---------------- */
-    window.addEventListener('load', () => {
-      loadDrafts();
-      initFizzCanvas();
-      syncHeaderHeightVar();
-      renderAll();
-      // Start both independently so neither blocks the other
-      initFirebase();
-      initLineLiff();
-    });
+    })();
   </script>
 </body>
 </html>
