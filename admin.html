@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>控台 ＆ 舞台大螢幕｜人氣可樂販賣機投票系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Righteous&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Firebase Realtime Database & Auth Web SDK (Compat v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            display: ['"Righteous"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            cola: {
+              dark: '#110606',
+              red: '#e61d2b',
+              redLight: '#ff3b47',
+              gold: '#fbbf24',
+              line: '#06C755'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #110606;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(230, 29, 43, 0.18) 0%, transparent 55%),
+        radial-gradient(circle at 85% 90%, rgba(251, 191, 36, 0.1) 0%, transparent 45%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #180909; }
+    ::-webkit-scrollbar-thumb { background: #4a1c1c; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #e61d2b; }
+
+    .can-body-unselected {
+      background: linear-gradient(90deg, #3a0b0b 0%, #661717 24%, #7f1d1d 42%, #3a0b0b 78%, #220606 100%);
+      box-shadow: inset 0 1px 4px rgba(255,255,255,0.12), 0 4px 10px rgba(0,0,0,0.45);
+    }
+
+    .can-body-red {
+      background: linear-gradient(90deg, #b91c1c 0%, #ef4444 22%, #fca5a5 36%, #dc2626 54%, #991b1b 84%, #7f1d1d 100%);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.55), inset 0 2px 6px rgba(255,255,255,0.32);
+    }
+
+    @keyframes continuousFizz {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      25% { transform: translateY(-3px) rotate(-1.2deg); }
+      50% { transform: translateY(0px) rotate(0.8deg); }
+      75% { transform: translateY(-2px) rotate(1.2deg); }
+    }
+    .animate-mystery-fizz {
+      animation: continuousFizz 1.6s ease-in-out infinite;
+    }
+
+    @keyframes stageMicBounce {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-2px) scale(1.08); }
+    }
+    .animate-mic-live {
+      animation: stageMicBounce 1.1s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cola-red selection:text-white relative">
+
+  <canvas id="fizz-bg-canvas" class="fixed inset-0 pointer-events-none z-0 opacity-25"></canvas>
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+  <!-- ================= HOST CONSOLE TOP BAR ================= -->
+  <header class="sticky top-0 z-40 bg-[#160707]/95 backdrop-blur-md border-b border-red-950/80 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-cola-red to-amber-600 flex items-center justify-center shadow-md border border-amber-300/40 shrink-0">
+          <i class="fa-solid fa-sliders text-white text-sm"></i>
+        </div>
+        <span class="font-black tracking-tight text-sm sm:text-base text-white">控台 ＆ 舞台大螢幕</span>
+        <span id="nav-phase-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+          連線初始化中
+        </span>
+        <span id="admin-live-stats-pill" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-red-950/90 text-amber-200 border border-red-800/60">
+          已投 0 人 • 0 票
+        </span>
+        <button type="button" onclick="switchView('code')" id="cloud-sync-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/40 hover:bg-amber-500/25 transition flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>連線中...</span>
+        </button>
+      </div>
+
+      <nav class="flex items-center bg-[#230c0c] p-1 rounded-xl border border-red-900/50">
+        <button type="button" onclick="switchView('admin')" id="tab-btn-admin" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1.5 bg-cola-red text-white shadow">
+          <i class="fa-solid fa-sliders"></i>
+          <span>控台管理</span>
+        </button>
+        <button type="button" onclick="switchView('screen')" id="tab-btn-screen" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1.5 text-red-200/70 hover:text-white">
+          <i class="fa-solid fa-tv"></i>
+          <span>舞台大螢幕</span>
+        </button>
+        <button type="button" onclick="switchView('code')" id="tab-btn-code" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1.5 text-red-200/70 hover:text-white">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>雲端與規則</span>
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <div id="global-timer-badge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-950/90 border border-red-500/40 text-xs font-mono font-bold text-red-300">
+          <i class="fa-regular fa-clock animate-pulse text-cola-gold"></i>
+          <span id="global-timer-text">03:00</span>
+        </div>
+        <button type="button" onclick="toggleSoundMute()" class="px-2.5 py-1.5 rounded-lg bg-[#260e0e] hover:bg-[#381414] border border-red-900/60 text-xs font-medium text-amber-200 flex items-center gap-1.5 transition">
+          <i id="sound-icon" class="fa-solid fa-volume-high text-cola-gold"></i>
+          <span class="hidden md:inline" id="sound-label">音效：開</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 relative z-10">
+
+    <!-- ================= VIEW 1: HOST ADMIN CONSOLE ================= -->
+    <section id="view-admin" class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-6">
+
+      <!-- Quick Action Bar -->
+      <div class="bg-[#210b0b]/95 border border-amber-500/40 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-cola-red to-amber-600 flex items-center justify-center text-white shadow">
+            <i class="fa-solid fa-tower-broadcast"></i>
+          </span>
+          <div>
+            <h1 class="text-sm sm:text-base font-black text-white">工作人員專用控台</h1>
+            <p class="text-[11px] text-amber-200/75">控制演唱聚光燈、投票階段與名單，觀眾端 (<span class="font-mono">index.html</span>) 會自動即時同步</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="https://liff.line.me/2013326305-NZWetYRR" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-[#06C755]/20 hover:bg-[#06C755]/30 border border-[#06C755]/50 text-[#4ade80] text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-brands fa-line"></i>
+            <span>開啟觀眾投票頁</span>
+          </a>
+          <button type="button" onclick="switchView('screen')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cola-gold to-amber-500 hover:brightness-110 text-stone-950 text-xs font-black transition flex items-center gap-1.5 shadow-lg shadow-amber-500/20">
+            <i class="fa-solid fa-tv"></i>
+            <span>切換至舞台大螢幕投影</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Real Scannable QR Code Config -->
+      <div class="bg-gradient-to-br from-[#240d0d] via-[#1c0909] to-[#140606] border-2 border-emerald-500/40 rounded-3xl p-5 shadow-2xl">
+        <div class="mb-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#06C755]/20 text-[#4ade80] text-[11px] font-bold border border-[#06C755]/40 mb-1">
+            <i class="fa-solid fa-qrcode"></i> 手機相機與 LINE 皆可直接掃描
+          </span>
+          <h2 class="text-base sm:text-lg font-black text-white">現場掃碼網址與真實 QR 碼產生器</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-8 space-y-3.5 bg-[#150606]/90 p-4 rounded-2xl border border-red-950">
+            <div>
+              <label class="block text-xs font-bold text-amber-300 mb-1.5">1. LINE LIFF 專屬領票網址 / 觀眾端網址：</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="admin-qr-url-input" type="url" oninput="handleQrConfigChange()" placeholder="https://liff.line.me/2013326305-NZWetYRR" class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#240d0d] border border-red-800/80 text-xs sm:text-sm font-mono text-emerald-300 focus:outline-none focus:border-[#06C755]" />
+                <button type="button" onclick="handleQrConfigChange(true)" class="px-4 py-2.5 rounded-xl bg-[#06C755] hover:bg-emerald-500 text-stone-950 font-black text-xs transition shrink-0 flex items-center justify-center gap-1.5 shadow-lg">
+                  <i class="fa-solid fa-rotate"></i>
+                  <span>立即更新 QR 碼</span>
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-2">
+                <span class="text-[11px] text-red-200/60">快速套用：</span>
+                <button type="button" onclick="applyQuickQrUrl('https://liff.line.me/2013326305-NZWetYRR')" class="px-2.5 py-1 rounded-lg bg-[#06C755]/20 hover:bg-[#06C755]/35 text-[11px] font-black text-[#4ade80] border border-[#06C755]/50 transition">
+                  <i class="fa-brands fa-line mr-1"></i>LINE LIFF 領票網址（推薦）
+                </button>
+                <button type="button" onclick="applyQuickQrUrl('https://cloudwind1236-cpu.github.io/song-cola/')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-emerald-300 border border-emerald-500/30 transition">
+                  GitHub Pages 觀眾端網址
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-red-950/80">
+              <label class="block text-xs font-bold text-amber-300 mb-1.5">2. 舞台大螢幕掃碼標題文字：</label>
+              <input id="admin-qr-title-input" type="text" oninput="handleQrConfigChange()" placeholder="打開 LINE 掃描領取 5 罐人氣可樂" class="w-full px-3.5 py-2 rounded-xl bg-[#240d0d] border border-red-800/80 text-xs sm:text-sm text-white focus:outline-none focus:border-cola-gold" />
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 bg-[#150606]/90 p-4 rounded-2xl border border-emerald-500/30 flex flex-col items-center justify-center text-center gap-3">
+            <div class="w-40 h-40 bg-white p-2.5 rounded-2xl shadow-[0_0_20px_rgba(6,199,85,0.25)] relative flex items-center justify-center">
+              <div id="admin-qrcode-canvas" class="w-full h-full flex items-center justify-center [&>img]:w-full [&>img]:h-full [&>canvas]:w-full [&>canvas]:h-full"></div>
+              <div class="absolute w-8 h-8 rounded-xl bg-cola-red border-2 border-white flex items-center justify-center shadow-md pointer-events-none">
+                <span class="text-sm">🥤</span>
+              </div>
+            </div>
+            <button type="button" onclick="downloadQrCodeImage()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-[#06C755] hover:brightness-110 text-stone-950 font-black text-xs transition flex items-center justify-center gap-1.5 shadow">
+              <i class="fa-solid fa-download"></i>
+              <span>下載高清 QR 碼圖片</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main 12-Col Controls Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left 5 Cols -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Spotlight Controller -->
+          <div class="bg-gradient-to-br from-[#2a1507] via-[#210d08] to-[#190808] border-2 border-cola-gold/70 rounded-3xl p-5 shadow-xl space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-black text-white flex items-center gap-2">
+                <i class="fa-solid fa-microphone-lines text-cola-gold animate-mic-live"></i>
+                <span>台上演唱中聚光燈</span>
+              </h2>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                手機即時置頂發亮
+              </span>
+            </div>
+
+            <div id="admin-onstage-status-box" class="px-3.5 py-2.5 rounded-2xl bg-black/45 border border-amber-500/35 text-xs text-amber-200/85">
+              目前未指定演唱選手
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="stepOnStageContestant(-1)" class="py-2.5 px-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition flex items-center justify-center gap-1">
+                <i class="fa-solid fa-backward-step"></i><span>上一組</span>
+              </button>
+              <button type="button" onclick="stepOnStageContestant(1)" class="py-2.5 px-2 rounded-xl bg-gradient-to-r from-cola-gold to-amber-500 hover:brightness-110 text-stone-950 text-xs font-black transition flex items-center justify-center gap-1 shadow">
+                <span>下一組</span><i class="fa-solid fa-forward-step"></i>
+              </button>
+              <button type="button" onclick="clearOnStageContestant()" class="py-2.5 px-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-900/60 text-amber-200/85 text-xs font-bold transition flex items-center justify-center gap-1">
+                <i class="fa-regular fa-lightbulb"></i><span>熄燈</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3-Step Phase Control -->
+          <div class="bg-[#210b0b] border border-red-900/70 rounded-3xl p-5 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-black text-white flex items-center gap-2">
+                <i class="fa-solid fa-tower-broadcast text-cola-red"></i>
+                <span>現場投票三階段總控開關</span>
+              </h2>
+            </div>
+
+            <div class="space-y-2.5">
+              <button type="button" onclick="setCompetitionPhase('PRE_SELECT')" id="admin-phase-btn-PRE_SELECT" class="w-full p-3.5 rounded-2xl border text-left transition flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0 mt-0.5">1</div>
+                <div>
+                  <div class="font-black text-sm text-white">🧊 階段一：預選冰鎮階段（比賽進行中）</div>
+                  <p class="text-xs text-red-200/70 mt-0.5">觀眾可先暫存 5 位喜歡的選手，但送出鈕保持鎖定。</p>
+                </div>
+              </button>
+
+              <button type="button" onclick="setCompetitionPhase('VOTING_OPEN')" id="admin-phase-btn-VOTING_OPEN" class="w-full p-3.5 rounded-2xl border text-left transition flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-red-500/20 border border-red-400/40 flex items-center justify-center text-red-300 shrink-0 mt-0.5">2</div>
+                <div>
+                  <div class="font-black text-sm text-white">🔥 階段二：正式開放投票（全體唱完後）</div>
+                  <p class="text-xs text-red-200/70 mt-0.5">一鍵解鎖全場觀眾送出鈕，大螢幕顯示盲盒催票榜。</p>
+                </div>
+              </button>
+
+              <button type="button" onclick="setCompetitionPhase('CLOSED')" id="admin-phase-btn-CLOSED" class="w-full p-3.5 rounded-2xl border text-left transition flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">3</div>
+                <div>
+                  <div class="font-black text-sm text-white">🏆 階段三：封盤截止 ＆ 大螢幕揭曉人氣王</div>
+                  <p class="text-xs text-red-200/70 mt-0.5">鎖定停止收票，並於大螢幕揭曉得主與總排行。</p>
+                </div>
+              </button>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-red-900/50 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-amber-300">⏱️ 催票倒數計時器（選用）</div>
+                <div id="admin-timer-display" class="text-xl font-mono font-black text-white">03:00</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="startCountdownTimer(180)" class="px-3 py-1.5 rounded-xl bg-cola-red hover:bg-red-600 text-white text-xs font-bold transition">開始 3 分鐘</button>
+                <button type="button" onclick="stopCountdownTimer()" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold transition">暫停</button>
+                <button type="button" onclick="resetCountdownTimer(180)" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold transition">重置</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Test & Sync Tools -->
+          <div class="bg-[#210b0b] border border-red-900/70 rounded-3xl p-5 shadow-xl space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-black text-white flex items-center gap-2">
+                <i class="fa-solid fa-wand-magic-sparkles text-cola-gold"></i>
+                <span>測試工具 ＆ 資料歸零</span>
+              </h2>
+              <span class="text-[11px] text-amber-300/80 font-bold">開賽前請歸零</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="simulateBatchVotes(10)" class="py-2.5 px-3 rounded-xl bg-red-950/90 hover:bg-red-900 border border-red-700/60 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-users"></i><span>模擬 +10 人票數</span>
+              </button>
+              <button type="button" onclick="simulateFillToCrowd(85)" class="py-2.5 px-3 rounded-xl bg-red-950/90 hover:bg-red-900 border border-red-700/60 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-bolt"></i><span>模擬至 85 人</span>
+              </button>
+            </div>
+
+            <button type="button" onclick="simulateTieBreakerScenario()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500/20 to-yellow-500/20 hover:from-amber-500/30 hover:to-yellow-500/30 border border-amber-400/60 text-amber-200 text-xs font-black transition flex items-center justify-center gap-1.5">
+              <span>⚖️ 模擬第一名同票情境（預覽並列畫面）</span>
+            </button>
+
+            <div class="pt-2 border-t border-red-950 flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onclick="pushLocalStateToFirebase(true)" class="flex-1 py-2 px-3 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-cloud-arrow-up"></i><span>強制覆蓋同步至 Firebase</span>
+              </button>
+              <button type="button" id="admin-reset-votes-btn" onclick="handleResetVotesClick()" class="py-2 px-3 rounded-xl bg-stone-900 hover:bg-red-950 border border-red-800/60 text-red-300 text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fa-solid fa-trash-can"></i>
+                <span id="admin-reset-votes-label">清空全場得票歸零</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 7 Cols: Live Contestant Roster Editor -->
+        <div class="lg:col-span-7 bg-[#210b0b] border border-red-900/70 rounded-3xl p-5 shadow-xl flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-black text-white flex items-center gap-2">
+                <i class="fa-solid fa-microphone-lines text-cola-gold"></i>
+                <span>參賽者名單管理（即時同步至觀眾手機）</span>
+              </h2>
+              <p class="text-xs text-red-200/70 mt-0.5">團體建議寫法：<span class="text-amber-200">團名（甲、乙、丙）</span>或直接用「、」列出全員，改完自動同步，不需重傳網頁！</p>
+            </div>
+            <span id="admin-roster-count" class="px-3 py-1 rounded-full bg-red-950 text-amber-300 font-bold text-xs border border-amber-500/30">
+              目前 0 / 30 位
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <button type="button" onclick="toggleBulkImportPanel()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-xs transition flex items-center gap-1.5">
+              <i class="fa-solid fa-paste"></i><span>📋 批次貼上名單 (Excel / LINE)</span>
+            </button>
+            <button type="button" onclick="resetToSampleContestants(12)" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-red-200 font-bold text-xs transition flex items-center gap-1">
+              <i class="fa-solid fa-rotate-left"></i><span>載入 12 位範例</span>
+            </button>
+            <button type="button" onclick="resetToSampleContestants(24)" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-red-200 font-bold text-xs transition flex items-center gap-1">
+              <i class="fa-solid fa-rotate"></i><span>載入 24 位範例</span>
+            </button>
+          </div>
+
+          <div id="bulk-import-drawer" class="hidden mb-4 p-3.5 rounded-2xl bg-[#140606] border-2 border-amber-500/50 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-amber-300">📋 一行一位選手（可含編號，空白自動遞補）</span>
+              <button type="button" onclick="toggleBulkImportPanel()" class="text-red-300 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i> 收起</button>
+            </div>
+            <textarea id="bulk-import-textarea" rows="5" placeholder="01 王小明&#10;02 閃電雙人組（林小美、陳大天）&#10;03 張小華、李小龍、趙小雲" class="w-full p-3 rounded-xl bg-[#220c0c] border border-red-900/80 text-xs font-mono text-white focus:outline-none focus:border-cola-gold"></textarea>
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <button type="button" onclick="fillSampleBulkText()" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold transition mr-auto">填入範例文字</button>
+              <button type="button" onclick="processBulkContestants('APPEND')" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition"><i class="fa-solid fa-plus"></i> 附加在後</button>
+              <button type="button" onclick="processBulkContestants('REPLACE')" class="px-3.5 py-1.5 rounded-xl bg-cola-red hover:bg-red-600 text-white text-xs font-black transition shadow"><i class="fa-solid fa-check-double"></i> 覆蓋全部名單</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3 bg-[#160707] p-3 rounded-2xl border border-red-950">
+            <input id="new-singer-name" type="text" onkeydown="if(event.key==='Enter') addNewContestant()" placeholder="新增選手姓名或團體成員（例：王小明 或 閃電組（甲、乙））" class="sm:col-span-9 px-3 py-2 rounded-xl bg-[#240d0d] border border-red-900/60 text-xs text-white focus:outline-none focus:border-cola-gold" />
+            <button type="button" onclick="addNewContestant()" class="sm:col-span-3 py-2 px-3 rounded-xl bg-cola-red hover:bg-red-600 text-white font-bold text-xs transition flex items-center justify-center gap-1 whitespace-nowrap">
+              <i class="fa-solid fa-plus"></i><span>新增選手</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-12 gap-1.5 px-2.5 py-1 text-[11px] font-bold text-amber-300/80 border-b border-red-950 mb-1.5">
+            <div class="col-span-2 sm:col-span-1 text-center">編號</div>
+            <div class="col-span-6 sm:col-span-7">選手姓名 / 團體成員</div>
+            <div class="col-span-4 text-right">得票 / 亮燈 / 刪除</div>
+          </div>
+
+          <div id="admin-contestant-list" class="flex-1 space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: STAGE BIG SCREEN PROJECTOR ================= -->
+    <section id="view-screen" class="hidden max-w-7xl mx-auto px-3 sm:px-6 py-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4 bg-[#1d0a0a]/90 border border-red-900/60 rounded-2xl p-3 sm:px-5 shadow-xl">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cola-red to-amber-600 flex items-center justify-center shadow-lg border border-amber-300/50">
+            <i class="fa-solid fa-microphone-lines text-white text-xl"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-2xl font-black tracking-tight text-white flex flex-wrap items-center gap-2">
+              <span>最佳人氣獎・即時可樂人氣榜</span>
+              <span id="screen-status-badge" class="text-xs px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold">預選冰鎮階段</span>
+            </h1>
+            <p class="text-xs text-red-200/70">每位觀眾 5 罐人氣可樂（每罐 1 票，須投給 5 位不同選手）• 最高票獲得最佳人氣獎</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="switchView('admin')" class="px-3.5 py-2 rounded-xl bg-red-950/90 hover:bg-red-900 border border-red-500/40 text-red-100 text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-sliders"></i><span>返回控台</span>
+          </button>
+          <button type="button" onclick="quickToggleRevealFromScreen()" id="screen-quick-reveal-btn" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-trophy"></i><span id="screen-quick-reveal-label">切換揭曉模式</span>
+          </button>
+          <button type="button" onclick="toggleFullScreen()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-expand"></i><span>全螢幕投影</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="screen-now-singing-banner" class="hidden mb-4 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-950/90 via-[#3f2006]/95 to-amber-950/90 border-2 border-cola-gold shadow-[0_0_25px_rgba(251,191,36,0.28)] items-center justify-between gap-3"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Left 4 Cols: QR Code + Total Tank -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+          <div class="bg-gradient-to-b from-[#260d0d] to-[#170707] border-2 border-red-800/70 rounded-3xl p-5 text-center shadow-2xl">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#06C755]/20 border border-[#06C755]/40 text-[#4ade80] text-xs font-bold mb-2">
+              <i class="fa-brands fa-line text-sm"></i><span>手機 / LINE 掃描即刻領票</span>
+            </div>
+            <h2 id="screen-qr-title-display" class="text-lg font-black text-white mb-3">打開 LINE 掃描領取 5 罐人氣可樂</h2>
+
+            <div class="w-48 h-48 mx-auto bg-white p-3 rounded-2xl shadow-[0_0_25px_rgba(230,29,43,0.45)] relative flex items-center justify-center mb-2">
+              <div id="stage-qrcode-canvas" class="w-full h-full flex items-center justify-center [&>img]:w-full [&>img]:h-full [&>canvas]:w-full [&>canvas]:h-full"></div>
+              <div class="absolute w-9 h-9 rounded-xl bg-cola-red border-2 border-white flex items-center justify-center shadow-md pointer-events-none">
+                <span class="text-base">🥤</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-center gap-2 mb-2">
+              <span id="screen-qr-url-preview" class="text-[11px] font-mono text-emerald-300/90 bg-black/40 px-2.5 py-0.5 rounded-full border border-emerald-500/30 truncate max-w-[230px]"></span>
+            </div>
+            <div class="text-xs text-amber-200/90 font-medium mb-3">LINE 帳號綁定・一人 5 票・須投 5 位不同選手</div>
+
+            <div class="bg-[#140606] rounded-2xl p-3 border border-red-900/60">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="text-red-200/80 font-bold">現場已完成投票觀眾</span>
+                <span id="screen-voter-count" class="font-mono font-black text-sm text-cola-gold">0 / 100 人</span>
+              </div>
+              <div class="w-full h-3 bg-red-950 rounded-full overflow-hidden border border-red-800/40">
+                <div id="screen-voter-bar" class="h-full bg-gradient-to-r from-cola-red via-amber-500 to-cola-gold transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex-1 bg-gradient-to-b from-[#240b0b] to-[#120505] border-2 border-red-900/70 rounded-3xl p-5 flex flex-col justify-between relative overflow-hidden shadow-2xl min-h-[200px]">
+            <div id="screen-tank-liquid" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#580b0e] via-[#991b1b]/70 to-[#ef4444]/30 transition-all duration-700 pointer-events-none" style="height: 15%;">
+              <div class="w-full h-2 bg-red-300/35 blur-[2px]"></div>
+            </div>
+
+            <div class="relative z-10 flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-red-200/90 flex items-center gap-1.5">
+                <i class="fa-solid fa-fire-flame-curved text-cola-red"></i><span>TOTAL POPULARITY VOTES</span>
+              </span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-white">每人 5 票</span>
+            </div>
+
+            <div class="relative z-10 my-4 text-center">
+              <div class="text-xs text-red-200/80 mb-1">全場累計總票數（可樂總罐數）</div>
+              <div class="font-display text-4xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-red-100 to-cola-redLight drop-shadow">
+                <span id="screen-total-votes">0</span>
+                <span class="text-xl sm:text-2xl text-red-300">票</span>
+              </div>
+            </div>
+
+            <div class="relative z-10 grid grid-cols-2 gap-2 text-center bg-black/45 backdrop-blur-sm rounded-xl p-2 border border-white/10">
+              <div>
+                <div class="text-[11px] text-red-200/80 font-bold">單一票權</div>
+                <div class="text-sm font-black text-white">1 罐 = 1 票</div>
+              </div>
+              <div class="border-l border-white/10">
+                <div class="text-[11px] text-red-200/80 font-bold">已送出觀眾</div>
+                <div id="screen-voted-users-mini" class="text-sm font-black text-white">0 人</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 8 Cols: Blind Hype / Reveal -->
+        <div class="lg:col-span-8 flex flex-col">
+          <div id="screen-blind-panel" class="flex-1 bg-gradient-to-b from-[#230c0c] to-[#130606] border-2 border-red-900/70 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-lg bg-cola-red text-white text-xs font-black tracking-wide animate-pulse">BLIND BOX LIVE</span>
+                  <h2 class="text-xl sm:text-2xl font-black text-white">盲盒搖晃催票榜（前 8 強神秘可樂罐）</h2>
+                </div>
+                <span class="text-xs text-amber-300/90 font-semibold">🔒 封盤前隱藏姓名，防止棄保</span>
+              </div>
+              <p class="text-xs text-red-200/70 mb-6">以下為目前得票最高的前 8 名選手（隨機匿名代號），快打開 LINE 為你支持的選手投票！</p>
+              <div id="mystery-cans-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
+            </div>
+
+            <div class="mt-6 bg-[#180707] border border-amber-500/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-200">
+                <i class="fa-solid fa-bullhorn text-cola-gold"></i>
+                <span>規則：每人 5 票皆為相同分數，須投給 5 位不同選手；最高票同分依評審分數裁決！</span>
+              </div>
+              <span class="text-xs font-mono text-red-300/70">即時同步中 ●</span>
+            </div>
+          </div>
+
+          <div id="screen-reveal-panel" class="hidden flex-1 bg-gradient-to-b from-[#2b1208] via-[#1c0a0a] to-[#120505] border-2 border-cola-gold rounded-3xl p-5 sm:p-6 shadow-[0_0_50px_rgba(251,191,36,0.25)] flex-col gap-5">
+            <div id="winner-spotlight-card" class="rounded-2xl bg-gradient-to-r from-amber-950/90 via-[#3b1d06] to-amber-950/90 border-2 border-cola-gold p-5 relative overflow-hidden shadow-2xl"></div>
+            <div class="flex-1 flex flex-col min-h-0">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                  <i class="fa-solid fa-ranking-star text-cola-gold"></i><span>全場選手最終人氣總排行榜</span>
+                </h3>
+                <span class="text-xs text-red-200/80">排序依據：累計得票數</span>
+              </div>
+              <div id="full-ranking-list" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: CLOUD SETTINGS & FIREBASE RULES ================= -->
+    <section id="view-code" class="hidden max-w-5xl mx-auto px-3 sm:px-6 py-5 space-y-6">
+      <div class="bg-gradient-to-r from-[#270e0e] via-[#1f0b0b] to-[#142219] border-2 border-emerald-500/50 rounded-3xl p-5 shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-black">雙檔分離架構：index.html + admin.html</span>
+          <span id="code-view-sync-indicator" class="text-xs font-bold text-amber-300">連線初始化中...</span>
+        </div>
+        <h2 class="text-lg sm:text-xl font-black text-white mb-1.5">雲端連線設定與 Firebase 防灌票規則</h2>
+        <p class="text-xs sm:text-sm text-red-100/80 leading-relaxed">
+          觀眾端 <code class="font-mono text-emerald-300">index.html</code> 與本控台 <code class="font-mono text-amber-200">admin.html</code> 共用同一個 Firebase 資料庫；平常只需在「控台管理」改名單與切換階段，<strong>不需重新上傳任何檔案</strong>！
+        </p>
+      </div>
+
+      <div class="bg-[#1e0a0a] border-2 border-amber-500/50 rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-amber-300 mb-1">Firebase Realtime Database 網址 (databaseURL)</label>
+              <input id="cloud-db-url-input" type="text" oninput="handleSmartFirebasePaste(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#120505] border border-red-800 text-xs sm:text-sm font-mono text-emerald-300 focus:outline-none focus:border-cola-gold" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-red-200/90 mb-1">Firebase apiKey（選填）</label>
+                <input id="cloud-api-key-input" type="text" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl bg-[#120505] border border-red-900/70 text-xs font-mono text-white focus:outline-none focus:border-cola-gold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-emerald-300 mb-1">LINE LIFF ID</label>
+                <input id="cloud-liff-id-input" type="text" class="w-full px-3 py-2 rounded-xl bg-[#120505] border border-red-900/70 text-xs font-mono text-emerald-300 focus:outline-none focus:border-[#06C755]" />
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-[#140606] border border-red-900/60 rounded-2xl p-4 flex flex-col justify-center space-y-2.5">
+            <button type="button" onclick="connectAndSyncFirebaseFromUI()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-[#06C755] hover:brightness-110 text-stone-950 font-black text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-bolt"></i><span>測試連線並儲存設定</span>
+            </button>
+            <button type="button" onclick="exportConfiguredAdminHtml()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-cola-gold via-amber-400 to-yellow-500 hover:brightness-110 text-stone-950 font-black text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-file-arrow-down"></i><span>下載已寫入設定的 admin.html</span>
+            </button>
+            <div class="text-[11px] text-emerald-300/75 text-center">（觀眾端 index.html 會自動讀取雲端，免重複覆蓋）</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-[#180808] border border-emerald-500/40 rounded-3xl overflow-hidden shadow-xl flex flex-col">
+          <div class="bg-[#13261a] px-4 py-3 border-b border-emerald-500/30 flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-emerald-300">選項 A：快速上線防灌票規則（正式開賽前貼上）</span>
+            <button type="button" onclick="copyCodeBlock('firebase-quick-rules-code', this)" class="px-3 py-1.5 rounded-xl bg-[#06C755] hover:bg-emerald-500 text-stone-950 text-xs font-black transition flex items-center gap-1.5">
+              <i class="fa-regular fa-copy"></i><span>複製規則</span>
+            </button>
+          </div>
+          <pre id="firebase-quick-rules-code" class="p-4 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed flex-1">{
+  "rules": {
+    ".read": true,
+    "config": { ".write": true },
+    "candidates": { ".write": true },
+    "votes": {
+      "$uid": {
+        ".write": "!data.exists()",
+        "picks": {
+          ".validate": "newData.hasChildren(['v1', 'v2', 'v3', 'v4', 'v5']) && newData.child('v1').val() < newData.child('v2').val() && newData.child('v2').val() < newData.child('v3').val() && newData.child('v3').val() < newData.child('v4').val() && newData.child('v4').val() < newData.child('v5').val()"
+        }
+      }
+    }
+  }
+}</pre>
+          <div class="px-4 py-2 bg-[#0d1a12] border-t border-emerald-500/20 text-[11px] text-emerald-200/75">
+            💡 測試期間可先維持 <code class="font-mono">true</code> 方便清空重測；正式比賽前再貼上選項 A 發布即可鎖住每人限投 1 次。
+          </div>
+        </div>
+
+        <div class="bg-[#180808] border border-red-900/70 rounded-3xl overflow-hidden shadow-xl flex flex-col">
+          <div class="bg-[#260e0e] px-4 py-3 border-b border-red-900/60 flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-cola-gold">選項 B：嚴格鎖定規則（需開啟 Anonymous Auth）</span>
+            <button type="button" onclick="copyCodeBlock('firebase-rules-code', this)" class="px-3 py-1.5 rounded-xl bg-cola-red hover:bg-red-600 text-white text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-regular fa-copy"></i><span>複製嚴格規則</span>
+            </button>
+          </div>
+          <pre id="firebase-rules-code" class="p-4 text-xs font-mono text-amber-200 overflow-x-auto leading-relaxed flex-1">{
+  "rules": {
+    ".read": true,
+    "config": { ".write": "auth != null" },
+    "candidates": {
+      "$cid": {
+        ".write": "auth != null",
+        "votes": {
+          ".validate": "(!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1 || newData.val() === 0"
+        }
+      }
+    },
+    "votes": {
+      "$lineUid": {
+        ".write": "auth != null && root.child('config/phase').val() === 'VOTING_OPEN' && !data.exists()",
+        "picks": {
+          ".validate": "newData.hasChildren(['v1', 'v2', 'v3', 'v4', 'v5']) && newData.child('v1').val() < newData.child('v2').val() && newData.child('v2').val() < newData.child('v3').val() && newData.child('v3').val() < newData.child('v4').val() && newData.child('v4').val() < newData.child('v5').val()"
+        }
+      }
+    }
+  }
+}</pre>
+          <div class="px-4 py-2 bg-[#1c0a0a] border-t border-red-900/40 text-[11px] text-amber-200/75">
+            🔒 使用選項 B 需在 Firebase Console 啟用「Anonymous 登入」並填入 <code class="font-mono">apiKey</code>。
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= HOST CONSOLE SCRIPT ================= -->
+  <script>
+    /*__CLOUD_CONFIG_ADMIN_START__*/
+    const CLOUD_CONFIG = {
+      apiKey: "",
+      databaseURL: "https://song-cola-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "song-cola",
+      liffId: "2013326305-NZWetYRR"
+    };
+    /*__CLOUD_CONFIG_ADMIN_END__*/
+
+    const DEFAULT_GITHUB_PAGES_URL = 'https://cloudwind1236-cpu.github.io/song-cola/';
+    const DEFAULT_LIFF_URL = CLOUD_CONFIG.liffId ? `https://liff.line.me/${CLOUD_CONFIG.liffId}` : DEFAULT_GITHUB_PAGES_URL;
+    const STORAGE_KEY = 'COLA_VOTE_ADMIN_STATE_V2';
+    const CLOUD_STORAGE_KEY = 'COLA_VOTE_ADMIN_CLOUD_V2';
+
+    /*__DEFAULT_CONTESTANTS_ADMIN_START__*/
+    const DEFAULT_CONTESTANTS = [
+      { id: 'c01', num: '01', name: '林宥嘉', votes: 0 },
+      { id: 'c02', num: '02', name: '徐佳瑩', votes: 0 },
+      { id: 'c03', num: '03', name: '陳奕迅', votes: 0 },
+      { id: 'c04', num: '04', name: '張惠妹', votes: 0 },
+      { id: 'c05', num: '05', name: '周興哲', votes: 0 },
+      { id: 'c06', num: '06', name: '田馥甄', votes: 0 },
+      { id: 'c07', num: '07', name: '韋禮安', votes: 0 },
+      { id: 'c08', num: '08', name: '鄧紫棋', votes: 0 },
+      { id: 'c09', num: '09', name: '蕭敬騰', votes: 0 },
+      { id: 'c10', num: '10', name: '蔡依林', votes: 0 },
+      { id: 'c11', num: '11', name: '盧廣仲', votes: 0 },
+      { id: 'c12', num: '12', name: 'A-Lin', votes: 0 },
+      { id: 'c13', num: '13', name: '林俊傑', votes: 0 },
+      { id: 'c14', num: '14', name: '孫盛希', votes: 0 },
+      { id: 'c15', num: '15', name: '高爾宣', votes: 0 },
+      { id: 'c16', num: '16', name: '王心凌', votes: 0 },
+      { id: 'c17', num: '17', name: '告五人（雲安、犬青、哲謙）', votes: 0 },
+      { id: 'c18', num: '18', name: '戴愛玲', votes: 0 },
+      { id: 'c19', num: '19', name: '李聖傑', votes: 0 },
+      { id: 'c20', num: '20', name: '梁靜茹', votes: 0 },
+      { id: 'c21', num: '21', name: '動力火車（顏志琳、尤秋興）', votes: 0 },
+      { id: 'c22', num: '22', name: '王小明、陳大華、林小美、張志豪', votes: 0 },
+      { id: 'c23', num: '23', name: '茄子蛋', votes: 0 },
+      { id: 'c24', num: '24', name: '五月天（阿信、怪獸、石頭、瑪莎、冠佑）', votes: 0 }
+    ];
+    /*__DEFAULT_CONTESTANTS_ADMIN_END__*/
+
+    let appState = {
+      phase: 'PRE_SELECT',
+      currentView: 'admin',
+      onStageId: '',
+      totalVotersCount: 0,
+      maxExpectedAudience: 100,
+      qrUrl: DEFAULT_LIFF_URL,
+      qrTitle: '打開 LINE 掃描領取 5 罐人氣可樂',
+      candidates: JSON.parse(JSON.stringify(DEFAULT_CONTESTANTS))
+    };
+
+    let timerSeconds = 180;
+    let timerInterval = null;
+    let resetVotesArmTimeout = null;
+    let isResetVotesArmed = false;
+    let lastRenderedQrString = '';
+
+    /* ---------------- 1. WEB AUDIO SYNTH ---------------- */
+    const SoundEngine = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playSpotlightChime() {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [587.33, 880, 1174.66, 1567.98].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+            g.gain.setValueAtTime(0.14, now + idx * 0.045);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.25);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now + idx * 0.045);
+            osc.stop(now + idx * 0.045 + 0.27);
+          });
+        } catch (e) {}
+      },
+      playCanPop() {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.045);
+          g.gain.setValueAtTime(0.24, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        } catch (e) {}
+      },
+      playSubmitEruption() {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            g.gain.setValueAtTime(0.18, now + idx * 0.06);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.7);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.72);
+          });
+        } catch (e) {}
+      }
+    };
+
+    function toggleSoundMute() {
+      SoundEngine.muted = !SoundEngine.muted;
+      document.getElementById('sound-icon').className = SoundEngine.muted
+        ? 'fa-solid fa-volume-xmark text-red-400'
+        : 'fa-solid fa-volume-high text-cola-gold';
+      document.getElementById('sound-label').textContent = SoundEngine.muted ? '音效：關' : '音效：開';
+    }
+
+    /* ---------------- 2. HELPERS ---------------- */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function normalizeCandidate(c, key, fallbackIdx) {
+      const rawVotes = typeof c.votes === 'number'
+        ? c.votes
+        : (typeof c.goldCount === 'number' || typeof c.redCount === 'number')
+          ? (Number(c.goldCount || 0) + Number(c.redCount || 0))
+          : Math.round(Number(c.cc || 0) / 100);
+      return {
+        id: key || c.id,
+        num: String(c.num || String(fallbackIdx + 1).padStart(2, '0')),
+        name: String(c.name || '參賽選手'),
+        votes: Math.max(0, rawVotes),
+        order: typeof c.order === 'number' ? c.order : fallbackIdx
+      };
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.candidates) && parsed.candidates.length > 0) {
+            parsed.candidates = parsed.candidates.map((c, idx) => normalizeCandidate(c, c.id, idx));
+            appState = { ...appState, ...parsed, currentView: 'admin' };
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          phase: appState.phase,
+          onStageId: appState.onStageId,
+          totalVotersCount: appState.totalVotersCount,
+          qrUrl: appState.qrUrl,
+          qrTitle: appState.qrTitle,
+          candidates: appState.candidates
+        }));
+      } catch (e) {}
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      let colors = 'bg-[#2a0f0f]/95 border-red-500 text-white';
+      if (type === 'gold') colors = 'bg-gradient-to-r from-amber-950/95 via-[#381a05]/95 to-amber-950/95 border-cola-gold text-amber-200';
+      if (type === 'warn') colors = 'bg-red-950/95 border-amber-400 text-amber-200';
+      toast.className = `px-4 py-2.5 rounded-2xl border-2 ${colors} shadow-2xl text-xs font-bold flex items-center gap-2 transition-all duration-300 pointer-events-auto backdrop-blur-md`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    /* ---------------- 3. FIREBASE REALTIME SYNC ---------------- */
+    const FirebaseSync = {
+      db: null,
+      connected: false,
+      activeConfig: { ...CLOUD_CONFIG },
+      listenersAttached: false,
+
+      loadSavedCloudConfig() {
+        try {
+          const saved = localStorage.getItem(CLOUD_STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            this.activeConfig = {
+              databaseURL: CLOUD_CONFIG.databaseURL || parsed.databaseURL || '',
+              apiKey: CLOUD_CONFIG.apiKey || parsed.apiKey || '',
+              projectId: CLOUD_CONFIG.projectId || parsed.projectId || '',
+              liffId: CLOUD_CONFIG.liffId || parsed.liffId || ''
+            };
+          }
+        } catch (e) {}
+      },
+
+      saveCloudConfig() {
+        try { localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify(this.activeConfig)); } catch (e) {}
+      },
+
+      populateFormInputs() {
+        const dbInput = document.getElementById('cloud-db-url-input');
+        const keyInput = document.getElementById('cloud-api-key-input');
+        const liffInput = document.getElementById('cloud-liff-id-input');
+        if (dbInput && document.activeElement !== dbInput) dbInput.value = this.activeConfig.databaseURL || '';
+        if (keyInput && document.activeElement !== keyInput) keyInput.value = this.activeConfig.apiKey || '';
+        if (liffInput && document.activeElement !== liffInput) liffInput.value = this.activeConfig.liffId || '';
+      },
+
+      async init(pushInitialIfEmpty = false) {
+        const dbUrl = (this.activeConfig.databaseURL || '').trim().replace(/\/+$/, '');
+        if (!dbUrl.startsWith('https://') || typeof firebase === 'undefined') {
+          this.updateStatusUI(false);
+          return false;
+        }
+        try {
+          let projId = this.activeConfig.projectId;
+          if (!projId) {
+            const m = dbUrl.match(/https:\/\/([a-zA-Z0-9-]+?)(-default-rtdb)?\./);
+            if (m && m[1]) projId = m[1];
+          }
+          const fbConfig = { databaseURL: dbUrl };
+          if (this.activeConfig.apiKey) fbConfig.apiKey = this.activeConfig.apiKey;
+          if (projId) fbConfig.projectId = projId;
+
+          if (!firebase.apps.length) firebase.initializeApp(fbConfig);
+          if (this.activeConfig.apiKey && firebase.auth) {
+            try { await firebase.auth().signInAnonymously(); } catch (e) {}
+          }
+
+          this.db = firebase.database();
+          this.db.ref('.info/connected').on('value', (snap) => {
+            this.connected = snap.val() === true;
+            this.updateStatusUI(this.connected);
+          });
+
+          const rootSnap = await this.db.ref('candidates').once('value');
+          if (!rootSnap.exists() || pushInitialIfEmpty) {
+            await this.pushFullStateToCloud();
+          }
+
+          if (!this.listenersAttached) {
+            this.attachListeners();
+            this.listenersAttached = true;
+          }
+          return true;
+        } catch (err) {
+          console.error('Firebase init error:', err);
+          this.updateStatusUI(false);
+          showToast('⚠️ Firebase 連線失敗，請檢查網址與規則權限', 'warn');
+          return false;
+        }
+      },
+
+      attachListeners() {
+        this.db.ref('config').on('value', (snap) => {
+          const val = snap.val();
+          if (!val) return;
+          if (val.phase) appState.phase = val.phase;
+          if (val.qrUrl) appState.qrUrl = val.qrUrl;
+          if (val.qrTitle) appState.qrTitle = val.qrTitle;
+          if (typeof val.onStageId === 'string') appState.onStageId = val.onStageId;
+          saveState();
+          renderAllViews();
+        });
+
+        this.db.ref('candidates').on('value', (snap) => {
+          const val = snap.val();
+          if (!val) return;
+          const list = Object.keys(val).map((key, idx) => normalizeCandidate(val[key] || {}, key, idx));
+          list.sort((a, b) => a.order - b.order || a.num.localeCompare(b.num, 'zh-Hant', { numeric: true }));
+          if (list.length > 0) {
+            appState.candidates = list;
+            saveState();
+            renderAllViews();
+          }
+        });
+
+        this.db.ref('votes').on('value', (snap) => {
+          const val = snap.val() || {};
+          appState.totalVotersCount = Object.keys(val).length;
+          saveState();
+          renderAllViews();
+        });
+      },
+
+      async pushFullStateToCloud() {
+        if (!this.db) return;
+        const candidatesMap = {};
+        appState.candidates.forEach((c, idx) => {
+          candidatesMap[c.id] = { id: c.id, num: c.num, name: c.name, votes: Number(c.votes || 0), order: idx };
+        });
+        await this.db.ref().update({
+          config: {
+            phase: appState.phase,
+            qrUrl: appState.qrUrl,
+            qrTitle: appState.qrTitle,
+            onStageId: appState.onStageId || '',
+            updatedAt: firebase.database.ServerValue.TIMESTAMP
+          },
+          candidates: candidatesMap
+        });
+      },
+
+      async syncConfigOnly() {
+        if (!this.db || !this.connected) return;
+        try {
+          await this.db.ref('config').update({
+            phase: appState.phase,
+            qrUrl: appState.qrUrl,
+            qrTitle: appState.qrTitle,
+            onStageId: appState.onStageId || '',
+            updatedAt: firebase.database.ServerValue.TIMESTAMP
+          });
+        } catch (e) {}
+      },
+
+      async syncCandidateField(cid, field, value) {
+        if (!this.db || !this.connected) return;
+        try { await this.db.ref(`candidates/${cid}`).update({ [field]: value }); } catch (e) {}
+      },
+
+      async syncCandidatesOnly() {
+        if (!this.db || !this.connected) return;
+        try {
+          const candidatesMap = {};
+          appState.candidates.forEach((c, idx) => {
+            candidatesMap[c.id] = { id: c.id, num: c.num, name: c.name, votes: Number(c.votes || 0), order: idx };
+          });
+          await this.db.ref('candidates').set(candidatesMap);
+        } catch (e) {}
+      },
+
+      updateStatusUI(online) {
+        const badge = document.getElementById('cloud-sync-badge');
+        const ind = document.getElementById('code-view-sync-indicator');
+        if (online) {
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-[#4ade80] border border-[#06C755]/50 transition flex items-center gap-1.5';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#06C755] animate-ping"></span><span>Firebase 同步中</span>`;
+          if (ind) { ind.textContent = '🟢 已連通 Firebase 即時資料庫'; ind.className = 'text-xs font-black text-[#4ade80]'; }
+        } else {
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/40 transition flex items-center gap-1.5';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>離線模式</span>`;
+          if (ind) { ind.textContent = '🟡 目前未連通雲端，請檢查網址與規則'; ind.className = 'text-xs font-bold text-amber-300'; }
+        }
+      }
+    };
+
+    function handleSmartFirebasePaste(rawText) {
+      if (!rawText) return;
+      const dbMatch = rawText.match(/https:\/\/[a-zA-Z0-9-]+-default-rtdb[a-zA-Z0-9.-]*\.firebase(?:io\.com|database\.app)\/?/);
+      const apiMatch = rawText.match(/apiKey\s*:\s*["']([^"']+)["']/);
+      const projMatch = rawText.match(/projectId\s*:\s*["']([^"']+)["']/);
+      if (dbMatch && rawText.includes('databaseURL')) document.getElementById('cloud-db-url-input').value = dbMatch[0].replace(/\/+$/, '');
+      if (apiMatch && apiMatch[1]) document.getElementById('cloud-api-key-input').value = apiMatch[1];
+      if (projMatch && projMatch[1]) FirebaseSync.activeConfig.projectId = projMatch[1];
+    }
+
+    async function connectAndSyncFirebaseFromUI() {
+      const dbUrl = (document.getElementById('cloud-db-url-input')?.value || '').trim().replace(/\/+$/, '');
+      const apiKey = (document.getElementById('cloud-api-key-input')?.value || '').trim();
+      const liffId = (document.getElementById('cloud-liff-id-input')?.value || '').trim();
+      if (!dbUrl.startsWith('https://')) {
+        showToast('請輸入正確的 Firebase 資料庫網址', 'warn');
+        return;
+      }
+      FirebaseSync.activeConfig = { ...FirebaseSync.activeConfig, databaseURL: dbUrl, apiKey, liffId };
+      FirebaseSync.saveCloudConfig();
+      const ok = await FirebaseSync.init(false);
+      if (ok) {
+        if (liffId) {
+          appState.qrUrl = `https://liff.line.me/${liffId}`;
+          FirebaseSync.syncConfigOnly();
+        }
+        renderAllViews();
+        showToast('🟢 連線成功並已儲存設定！', 'gold');
+      }
+    }
+
+    async function pushLocalStateToFirebase(showMsg = false) {
+      if (!FirebaseSync.db || !FirebaseSync.connected) {
+        showToast('⚠️ 尚未連通 Firebase', 'warn');
+        return;
+      }
+      try {
+        await FirebaseSync.pushFullStateToCloud();
+        if (showMsg) showToast('☁️ 已將目前名單與設定覆蓋同步至 Firebase！', 'gold');
+      } catch (err) {
+        showToast('⚠️ 同步失敗，請確認 Firebase 安全規則', 'warn');
+      }
+    }
+
+    function exportConfiguredAdminHtml() {
+      try {
+        const dbUrl = (document.getElementById('cloud-db-url-input')?.value || FirebaseSync.activeConfig.databaseURL || '').trim().replace(/\/+$/, '');
+        const apiKey = (document.getElementById('cloud-api-key-input')?.value || FirebaseSync.activeConfig.apiKey || '').trim();
+        const liffId = (document.getElementById('cloud-liff-id-input')?.value || FirebaseSync.activeConfig.liffId || '').trim();
+        let projectId = FirebaseSync.activeConfig.projectId || '';
+        if (!projectId && dbUrl) {
+          const m = dbUrl.match(/https:\/\/([a-zA-Z0-9-]+?)(-default-rtdb)?\./);
+          if (m && m[1]) projectId = m[1];
+        }
+        const exportedConfig = { apiKey, databaseURL: dbUrl, projectId, liffId };
+        const exportedCandidates = appState.candidates.map((c, idx) => ({
+          id: c.id, num: c.num, name: c.name, votes: 0, order: idx
+        }));
+
+        let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        fullHtml = fullHtml.replace(
+          /\/\*__CLOUD_CONFIG_ADMIN_START__\*\/[\s\S]*?\/\*__CLOUD_CONFIG_ADMIN_END__\*\//,
+          () => `/*__CLOUD_CONFIG_ADMIN_START__*/\n    const CLOUD_CONFIG = ${JSON.stringify(exportedConfig, null, 2).replace(/\n/g, '\n    ')};\n    /*__CLOUD_CONFIG_ADMIN_END__*/`
+        );
+        fullHtml = fullHtml.replace(
+          /\/\*__DEFAULT_CONTESTANTS_ADMIN_START__\*\/[\s\S]*?\/\*__DEFAULT_CONTESTANTS_ADMIN_END__\*\//,
+          () => `/*__DEFAULT_CONTESTANTS_ADMIN_START__*/\n    const DEFAULT_CONTESTANTS = ${JSON.stringify(exportedCandidates, null, 2).replace(/\n/g, '\n    ')};\n    /*__DEFAULT_CONTESTANTS_ADMIN_END__*/`
+        );
+
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'admin.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('📥 已下載寫入設定的 admin.html！', 'gold');
+      } catch (err) {
+        showToast('⚠️ 下載失敗，請稍後再試', 'warn');
+      }
+    }
+
+    /* ---------------- 4. QR CODE ---------------- */
+    function renderRealQrCodes(force = false) {
+      const targetUrl = (appState.qrUrl || DEFAULT_LIFF_URL).trim();
+      const targetTitle = (appState.qrTitle || '打開 LINE 掃描領取 5 罐人氣可樂').trim();
+
+      document.getElementById('screen-qr-title-display').textContent = targetTitle;
+      document.getElementById('screen-qr-url-preview').textContent = targetUrl;
+
+      const urlInput = document.getElementById('admin-qr-url-input');
+      if (urlInput && document.activeElement !== urlInput) urlInput.value = targetUrl;
+      const titleInput = document.getElementById('admin-qr-title-input');
+      if (titleInput && document.activeElement !== titleInput) titleInput.value = targetTitle;
+
+      if (!force && lastRenderedQrString === targetUrl) return;
+      lastRenderedQrString = targetUrl;
+
+      ['stage-qrcode-canvas', 'admin-qrcode-canvas'].forEach(id => {
+        const box = document.getElementById(id);
+        if (!box) return;
+        box.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          try {
+            new QRCode(box, { text: targetUrl, width: 220, height: 220, colorDark: '#110606', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+            return;
+          } catch (e) {}
+        }
+        const img = document.createElement('img');
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&ecc=H&data=${encodeURIComponent(targetUrl)}`;
+        img.className = 'w-full h-full object-contain';
+        box.appendChild(img);
+      });
+    }
+
+    function handleQrConfigChange(showFeedback = false) {
+      const urlInput = document.getElementById('admin-qr-url-input');
+      const titleInput = document.getElementById('admin-qr-title-input');
+      if (urlInput) appState.qrUrl = urlInput.value.trim() || DEFAULT_LIFF_URL;
+      if (titleInput) appState.qrTitle = titleInput.value.trim() || '打開 LINE 掃描領取 5 罐人氣可樂';
+      saveState();
+      FirebaseSync.syncConfigOnly();
+      renderRealQrCodes(true);
+      if (showFeedback) showToast('✅ 已更新真實可掃描 QR 碼！', 'gold');
+    }
+
+    function applyQuickQrUrl(url) {
+      appState.qrUrl = url;
+      document.getElementById('admin-qr-url-input').value = url;
+      saveState();
+      FirebaseSync.syncConfigOnly();
+      renderRealQrCodes(true);
+      showToast(`🔗 已套用網址：${url}`, 'gold');
+    }
+
+    function downloadQrCodeImage() {
+      const box = document.getElementById('admin-qrcode-canvas') || document.getElementById('stage-qrcode-canvas');
+      const canvas = box?.querySelector('canvas');
+      const img = box?.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img?.src || '');
+      if (!dataUrl) return;
+      const a = document.createElement('a');
+      a.download = '歌唱比賽_人氣可樂投票_QRCode.png';
+      a.href = dataUrl;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('📥 已下載 QR 碼圖片！', 'gold');
+    }
+
+    /* ---------------- 5. CONSOLE CONTROLS & ROSTER ---------------- */
+    function setCompetitionPhase(phase) {
+      appState.phase = phase;
+      saveState();
+      FirebaseSync.syncConfigOnly();
+      renderAllViews();
+      if (phase === 'PRE_SELECT') showToast('🧊 已切換至「預選冰鎮階段」', 'info');
+      else if (phase === 'VOTING_OPEN') { SoundEngine.playCanPop(); showToast('🔥 已開放全場投票！觀眾送出鈕已解鎖', 'gold'); }
+      else { SoundEngine.playSubmitEruption(); showToast('🏆 已封盤截止！大螢幕已切換揭曉排行榜', 'gold'); }
+    }
+
+    function quickToggleRevealFromScreen() {
+      setCompetitionPhase(appState.phase === 'CLOSED' ? 'VOTING_OPEN' : 'CLOSED');
+    }
+
+    function toggleOnStageContestant(cid) {
+      if (appState.onStageId === cid) {
+        appState.onStageId = '';
+        saveState(); FirebaseSync.syncConfigOnly(); renderAllViews();
+        showToast('💡 已關閉台上演唱亮燈', 'info');
+        return;
+      }
+      const t = appState.candidates.find(c => c.id === cid);
+      if (!t) return;
+      appState.onStageId = cid;
+      SoundEngine.playSpotlightChime();
+      saveState(); FirebaseSync.syncConfigOnly(); renderAllViews();
+      showToast(`🎤 已點亮 #${t.num} ${t.name}`, 'gold');
+    }
+
+    function stepOnStageContestant(delta) {
+      if (appState.candidates.length === 0) return;
+      const idx = appState.candidates.findIndex(c => c.id === appState.onStageId);
+      const nextIdx = idx === -1 ? (delta > 0 ? 0 : appState.candidates.length - 1) : (idx + delta + appState.candidates.length) % appState.candidates.length;
+      const t = appState.candidates[nextIdx];
+      appState.onStageId = t.id;
+      SoundEngine.playSpotlightChime();
+      saveState(); FirebaseSync.syncConfigOnly(); renderAllViews();
+      showToast(`🎤 聚光燈已移至 #${t.num} ${t.name}`, 'gold');
+    }
+
+    function clearOnStageContestant() {
+      if (!appState.onStageId) return;
+      appState.onStageId = '';
+      saveState(); FirebaseSync.syncConfigOnly(); renderAllViews();
+      showToast('💡 已熄滅台上演唱聚光燈', 'info');
+    }
+
+    function updateContestantField(cid, field, newValue) {
+      const target = appState.candidates.find(c => c.id === cid);
+      if (!target) return;
+      const trimmed = newValue.trim();
+      if (!trimmed) {
+        showToast('欄位不能為空白！', 'warn');
+        renderAdminView();
+        return;
+      }
+      target[field] = trimmed;
+      saveState();
+      FirebaseSync.syncCandidateField(cid, field, trimmed);
+      renderBigScreenView();
+      showToast(`✏️ 已即時更新：#${target.num} ${target.name}`, 'gold');
+    }
+
+    function addNewContestant() {
+      if (appState.candidates.length >= 30) { showToast('已達 30 位上限！', 'warn'); return; }
+      const input = document.getElementById('new-singer-name');
+      const name = input.value.trim();
+      if (!name) { showToast('請輸入選手姓名或團名', 'warn'); return; }
+      const num = String(appState.candidates.length + 1).padStart(2, '0');
+      appState.candidates.push({ id: 'c_' + Date.now(), num, name, votes: 0, order: appState.candidates.length });
+      input.value = '';
+      saveState(); FirebaseSync.syncCandidatesOnly(); renderAllViews();
+      showToast(`✅ 已新增 #${num} ${name}`, 'gold');
+    }
+
+    function deleteContestant(cid) {
+      if (appState.candidates.length <= 5) { showToast('選手人數不能少於 5 位！', 'warn'); return; }
+      appState.candidates = appState.candidates.filter(c => c.id !== cid);
+      if (appState.onStageId === cid) appState.onStageId = '';
+      saveState(); FirebaseSync.syncCandidatesOnly(); FirebaseSync.syncConfigOnly(); renderAllViews();
+      showToast('已移除該名選手', 'info');
+    }
+
+    function toggleBulkImportPanel() {
+      document.getElementById('bulk-import-drawer').classList.toggle('hidden');
+    }
+
+    function fillSampleBulkText() {
+      document.getElementById('bulk-import-textarea').value = [
+        '01 王小明',
+        '02 閃電雙人組（林小美、陳大天）',
+        '03 張小華、李小龍、趙小雲、周小倫',
+        '04 蔡小依',
+        '05 五人樂團（阿凱、小怡、雅婷、冠宇、佩珊）'
+      ].join('\n');
+    }
+
+    function processBulkContestants(mode) {
+      const textarea = document.getElementById('bulk-import-textarea');
+      if (!textarea.value.trim()) { showToast('請先貼上名單！', 'warn'); return; }
+      const lines = textarea.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = lines.map((line, idx) => {
+        const m = line.match(/^#?(\d+)[.\s,，\t]+(.+)$/);
+        return {
+          id: 'c_' + Date.now() + '_' + idx,
+          num: m ? m[1].padStart(2, '0') : '',
+          name: m ? m[2].trim() : line,
+          votes: 0
+        };
+      }).filter(x => x.name);
+
+      if (mode === 'REPLACE') {
+        if (parsed.length < 5) { showToast('覆蓋名單至少需 5 位選手！', 'warn'); return; }
+        appState.candidates = parsed.slice(0, 30).map((item, i) => ({ ...item, num: item.num || String(i + 1).padStart(2, '0'), order: i }));
+        appState.onStageId = '';
+        appState.totalVotersCount = 0;
+        showToast(`🎉 已覆蓋匯入 ${appState.candidates.length} 位選手！`, 'gold');
+      } else {
+        const avail = 30 - appState.candidates.length;
+        if (avail <= 0) { showToast('已達 30 位上限！', 'warn'); return; }
+        parsed.slice(0, avail).forEach(item => {
+          const i = appState.candidates.length;
+          appState.candidates.push({ ...item, num: item.num || String(i + 1).padStart(2, '0'), order: i });
+        });
+        showToast('✅ 已附加名單！', 'gold');
+      }
+      textarea.value = '';
+      document.getElementById('bulk-import-drawer').classList.add('hidden');
+      saveState(); FirebaseSync.syncCandidatesOnly(); FirebaseSync.syncConfigOnly(); renderAllViews();
+    }
+
+    function resetToSampleContestants(count = 24) {
+      appState.candidates = JSON.parse(JSON.stringify(DEFAULT_CONTESTANTS.slice(0, count)));
+      const validIds = new Set(appState.candidates.map(c => c.id));
+      if (!validIds.has(appState.onStageId)) appState.onStageId = '';
+      saveState(); FirebaseSync.syncCandidatesOnly(); FirebaseSync.syncConfigOnly(); renderAllViews();
+      showToast(`🔄 已載入 ${count} 位範例名單`, 'gold');
+    }
+
+    function simulateBatchVotes(count) {
+      if (appState.candidates.length < 5) return;
+      for (let v = 0; v < count; v++) {
+        const pool = [...appState.candidates];
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        pool.slice(0, 5).forEach(p => { p.votes = Number(p.votes || 0) + 1; });
+      }
+      appState.totalVotersCount = Math.min(100, appState.totalVotersCount + count);
+      SoundEngine.playCanPop();
+      saveState(); FirebaseSync.syncCandidatesOnly(); renderAllViews();
+      showToast(`🤖 已模擬 +${count} 人投票（共新增 ${count * 5} 票）`, 'gold');
+    }
+
+    function simulateFillToCrowd(target) {
+      simulateBatchVotes(Math.max(5, target - appState.totalVotersCount));
+    }
+
+    function simulateTieBreakerScenario() {
+      if (appState.candidates.length < 2) return;
+      const cA = appState.candidates[0];
+      const cB = appState.candidates[1];
+      const maxOther = Math.max(...appState.candidates.slice(2).map(c => Number(c.votes || 0)), 10);
+      cA.votes = maxOther + 6;
+      cB.votes = maxOther + 6;
+      appState.totalVotersCount = 88;
+      appState.phase = 'CLOSED';
+      saveState();
+      if (FirebaseSync.connected) FirebaseSync.pushFullStateToCloud();
+      switchView('screen');
+      SoundEngine.playSubmitEruption();
+      showToast(`⚖️ 已模擬 #${cA.num} 與 #${cB.num} 並列最高票！`, 'gold');
+    }
+
+    function handleResetVotesClick() {
+      const btn = document.getElementById('admin-reset-votes-btn');
+      const label = document.getElementById('admin-reset-votes-label');
+      if (!isResetVotesArmed) {
+        isResetVotesArmed = true;
+        btn.className = 'py-2 px-3 rounded-xl bg-red-600 hover:bg-red-500 border border-white text-white text-xs font-black transition flex items-center justify-center gap-1.5 whitespace-nowrap shadow-lg';
+        label.textContent = '再按一次確定清空！';
+        clearTimeout(resetVotesArmTimeout);
+        resetVotesArmTimeout = setTimeout(() => {
+          isResetVotesArmed = false;
+          btn.className = 'py-2 px-3 rounded-xl bg-stone-900 hover:bg-red-950 border border-red-800/60 text-red-300 text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap';
+          label.textContent = '清空全場得票歸零';
+        }, 3500);
+        return;
+      }
+      clearTimeout(resetVotesArmTimeout);
+      isResetVotesArmed = false;
+      btn.className = 'py-2 px-3 rounded-xl bg-stone-900 hover:bg-red-950 border border-red-800/60 text-red-300 text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap';
+      label.textContent = '清空全場得票歸零';
+      resetAllVotesData();
+    }
+
+    async function resetAllVotesData() {
+      appState.candidates.forEach(c => { c.votes = 0; });
+      appState.totalVotersCount = 0;
+      appState.onStageId = '';
+      appState.phase = 'PRE_SELECT';
+      saveState();
+
+      if (FirebaseSync.connected && FirebaseSync.db) {
+        try { await FirebaseSync.db.ref('votes').remove(); }
+        catch (err) { showToast('⚠️ 規則已鎖定 votes 刪除，請至 Firebase 後台手動刪除 votes 節點', 'warn'); }
+        try { await FirebaseSync.pushFullStateToCloud(); } catch (e) {}
+      }
+      renderAllViews();
+      showToast('🗑️ 已清空得票並回到預選冰鎮階段', 'info');
+    }
+
+    /* ---------------- 6. RENDERING ---------------- */
+    function getSortedContestants() {
+      return [...appState.candidates].sort((a, b) => {
+        if ((b.votes || 0) !== (a.votes || 0)) return (b.votes || 0) - (a.votes || 0);
+        return String(a.num).localeCompare(String(b.num), 'zh-Hant', { numeric: true });
+      });
+    }
+
+    function renderAdminView() {
+      const styles = {
+        PRE_SELECT: 'border-sky-400 bg-sky-950/55 ring-2 ring-sky-400/40 shadow-lg',
+        VOTING_OPEN: 'border-cola-red bg-red-950/65 ring-2 ring-red-500/40 shadow-lg',
+        CLOSED: 'border-cola-gold bg-amber-950/55 ring-2 ring-amber-400/40 shadow-lg'
+      };
+      ['PRE_SELECT', 'VOTING_OPEN', 'CLOSED'].forEach(p => {
+        const btn = document.getElementById(`admin-phase-btn-${p}`);
+        if (!btn) return;
+        btn.className = appState.phase === p
+          ? `w-full p-3.5 rounded-2xl border-2 text-left transition flex items-start gap-3 ${styles[p]}`
+          : 'w-full p-3.5 rounded-2xl border border-red-950 bg-[#160707] hover:border-red-800/80 text-left transition flex items-start gap-3 opacity-80 hover:opacity-100';
+      });
+
+      const liveBox = document.getElementById('admin-onstage-status-box');
+      const liveSinger = appState.onStageId ? appState.candidates.find(c => c.id === appState.onStageId) : null;
+      if (liveSinger) {
+        liveBox.className = 'px-3.5 py-2.5 rounded-2xl bg-amber-500/20 border border-cola-gold text-xs text-white flex items-center justify-between gap-2 shadow';
+        liveBox.innerHTML = `<span class="leading-snug break-words font-black"><span class="text-cola-gold mr-1">🎤 亮燈中：</span>#${escapeHtml(liveSinger.num)} ${escapeHtml(liveSinger.name)}</span><span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-cola-gold text-stone-950">LIVE</span>`;
+      } else {
+        liveBox.className = 'px-3.5 py-2.5 rounded-2xl bg-black/45 border border-amber-500/35 text-xs text-amber-200/80';
+        liveBox.textContent = '目前未指定演唱選手（觀眾手機不顯示置頂亮燈列）';
+      }
+
+      document.getElementById('admin-roster-count').textContent = `目前 ${appState.candidates.length} / 30 位`;
+      const listEl = document.getElementById('admin-contestant-list');
+      if (listEl && listEl.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+
+      listEl.innerHTML = appState.candidates.map(c => {
+        const isLive = appState.onStageId === c.id;
+        return `
+          <div class="p-2 rounded-xl ${isLive ? 'bg-amber-950/45 border-2 border-cola-gold shadow-md' : 'bg-[#160707] border border-red-950 hover:border-red-800/80'} grid grid-cols-12 gap-1.5 items-center transition">
+            <div class="col-span-2 sm:col-span-1">
+              <input type="text" value="${escapeHtml(c.num)}" onchange="updateContestantField('${escapeHtml(c.id)}', 'num', this.value)" class="w-full px-1 py-1.5 rounded-lg bg-red-950/90 border border-red-800/60 text-amber-300 font-mono font-bold text-xs text-center focus:outline-none focus:border-cola-gold" />
+            </div>
+            <div class="col-span-6 sm:col-span-7">
+              <input type="text" value="${escapeHtml(c.name)}" onchange="updateContestantField('${escapeHtml(c.id)}', 'name', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-[#240d0d] border border-red-900/60 text-white font-bold text-xs focus:outline-none focus:border-cola-gold" />
+            </div>
+            <div class="col-span-4 flex items-center justify-end gap-1">
+              <span class="hidden md:inline text-[10px] font-mono text-amber-300/85 mr-0.5 whitespace-nowrap">${c.votes || 0}票</span>
+              <button type="button" onclick="toggleOnStageContestant('${escapeHtml(c.id)}')" class="px-2 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1 shrink-0 whitespace-nowrap ${isLive ? 'bg-cola-gold text-stone-950 shadow' : 'bg-white/5 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200'}">
+                <i class="fa-solid fa-microphone-lines text-[10px]"></i><span class="hidden sm:inline">${isLive ? '演唱中' : '亮燈'}</span>
+              </button>
+              <button type="button" onclick="deleteContestant('${escapeHtml(c.id)}')" class="w-7 h-7 rounded-lg bg-red-950/80 hover:bg-red-600 text-red-200 hover:text-white text-xs flex items-center justify-center transition shrink-0">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBigScreenView() {
+      renderRealQrCodes();
+      const voterCount = appState.totalVotersCount;
+      const maxAud = appState.maxExpectedAudience || 100;
+      const pct = Math.min(100, Math.round((voterCount / maxAud) * 100));
+      let totalVotes = 0;
+      appState.candidates.forEach(c => { totalVotes += Number(c.votes || 0); });
+
+      document.getElementById('screen-voter-count').textContent = `${voterCount} / ${maxAud} 人`;
+      document.getElementById('screen-voter-bar').style.width = `${pct}%`;
+      document.getElementById('screen-total-votes').textContent = totalVotes.toLocaleString();
+      document.getElementById('screen-voted-users-mini').textContent = `${voterCount} 人`;
+      document.getElementById('screen-tank-liquid').style.height = `${Math.max(12, Math.min(92, pct))}%`;
+      document.getElementById('admin-live-stats-pill').textContent = `已投 ${voterCount} 人 • ${totalVotes} 票`;
+
+      const liveBanner = document.getElementById('screen-now-singing-banner');
+      const liveSinger = (appState.phase !== 'CLOSED' && appState.onStageId) ? appState.candidates.find(c => c.id === appState.onStageId) : null;
+      if (liveSinger) {
+        liveBanner.classList.remove('hidden'); liveBanner.classList.add('flex');
+        liveBanner.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="shrink-0 w-9 h-9 rounded-full bg-cola-gold text-stone-950 flex items-center justify-center text-sm shadow animate-mic-live"><i class="fa-solid fa-microphone-lines"></i></span>
+            <div class="min-w-0">
+              <div class="text-[11px] font-black text-cola-gold tracking-wide">NOW PERFORMING・台上演唱中</div>
+              <div class="text-sm sm:text-xl font-black text-white line-clamp-2 leading-tight break-words">#${escapeHtml(liveSinger.num)} ${escapeHtml(liveSinger.name)}</div>
+            </div>
+          </div>
+          <span class="hidden sm:inline-flex shrink-0 px-3 py-1 rounded-full bg-cola-gold/20 border border-cola-gold/60 text-amber-200 text-xs font-bold">觀眾手機同步發亮置頂中 ✨</span>
+        `;
+      } else {
+        liveBanner.classList.add('hidden'); liveBanner.classList.remove('flex'); liveBanner.innerHTML = '';
+      }
+
+      const statusBadge = document.getElementById('screen-status-badge');
+      const blindPanel = document.getElementById('screen-blind-panel');
+      const revealPanel = document.getElementById('screen-reveal-panel');
+      const quickLabel = document.getElementById('screen-quick-reveal-label');
+      const sorted = getSortedContestants();
+
+      if (appState.phase !== 'CLOSED') {
+        statusBadge.textContent = appState.phase === 'PRE_SELECT' ? '🧊 預選冰鎮階段' : '🔥 開放投票催票中';
+        statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-400/40 font-bold';
+        quickLabel.textContent = '封盤並揭曉人氣王';
+        blindPanel.classList.remove('hidden'); blindPanel.classList.add('flex');
+        revealPanel.classList.add('hidden'); revealPanel.classList.remove('flex');
+
+        const top8 = sorted.slice(0, 8);
+        const maxV = Math.max(5, top8[0]?.votes || 5);
+        const labels = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+        document.getElementById('mystery-cans-grid').innerHTML = top8.map((c, idx) => {
+          const fill = Math.min(100, Math.round(((c.votes || 0) / maxV) * 100));
+          const isHot = idx < 3;
+          return `
+            <div class="rounded-2xl bg-[#1a0808] border ${isHot ? 'border-red-400/60 shadow-[0_0_20px_rgba(239,68,68,0.2)]' : 'border-red-900/60'} p-3.5 flex flex-col items-center justify-between">
+              <div class="w-full flex items-center justify-between text-[11px] font-bold mb-2">
+                <span class="px-2 py-0.5 rounded bg-white/10 text-white">神秘罐 ${labels[idx]}</span>
+                <span class="text-red-200 font-mono">${c.votes || 0} 票</span>
+              </div>
+              <div class="my-2 animate-mystery-fizz" style="animation-duration:${1.2 + idx * 0.15}s">
+                <div class="w-16 h-24 rounded-xl ${isHot ? 'can-body-red' : 'can-body-unselected'} flex flex-col items-center justify-center border-y-2 border-white/30 shadow-lg">
+                  <span class="text-2xl font-black text-white">?</span>
+                  <span class="text-[9px] font-black uppercase text-red-100/90">TOP 8</span>
+                </div>
+              </div>
+              <div class="w-full mt-2 h-2 bg-red-950 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-cola-red to-red-300 transition-all duration-500" style="width:${fill}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        statusBadge.textContent = '🏆 已封盤・揭曉最佳人氣獎';
+        statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-cola-gold text-stone-950 font-black';
+        quickLabel.textContent = '返回盲盒催票畫面';
+        blindPanel.classList.add('hidden'); blindPanel.classList.remove('flex');
+        revealPanel.classList.remove('hidden'); revealPanel.classList.add('flex');
+
+        const winner = sorted[0];
+        const runnerUp = sorted[1];
+        const hasVotes = winner && (winner.votes || 0) > 0;
+        const isTopTie = hasVotes && runnerUp && (winner.votes || 0) === (runnerUp.votes || 0);
+        const tied = isTopTie ? sorted.filter(x => (x.votes || 0) === (winner.votes || 0)) : [];
+
+        const spotlightEl = document.getElementById('winner-spotlight-card');
+        if (!hasVotes) {
+          spotlightEl.innerHTML = `<div class="text-center py-4 text-sm font-bold text-amber-200/80">目前尚無投票紀錄（0 票）</div>`;
+        } else if (isTopTie) {
+          spotlightEl.innerHTML = `
+            <div class="text-center space-y-2">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/25 border border-cola-gold text-cola-gold text-xs font-black">⚖️ 最高票並列（請依現場評審分數裁決）</div>
+              <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                ${tied.map(t => `
+                  <div class="px-4 py-2.5 rounded-2xl bg-black/45 border border-cola-gold/80 min-w-[160px] max-w-[280px]">
+                    <div class="text-[11px] font-mono text-amber-300">#${escapeHtml(t.num)}</div>
+                    <div class="text-base sm:text-xl font-black text-white break-words leading-snug">${escapeHtml(t.name)}</div>
+                    <div class="text-sm font-black text-cola-gold mt-1">${t.votes || 0} 票</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          const nameSize = winner.name.length > 14 ? 'text-xl sm:text-2xl leading-snug' : 'text-2xl sm:text-4xl';
+          spotlightEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-4 min-w-0 flex-1">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cola-gold to-amber-600 flex items-center justify-center text-3xl shadow-xl border-2 border-white shrink-0">🏆</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-black text-cola-gold tracking-wider mb-0.5">BEST POPULARITY WINNER・最佳人氣獎得主</div>
+                  <div class="${nameSize} font-black text-white break-words">#${escapeHtml(winner.num)} ${escapeHtml(winner.name)}</div>
+                </div>
+              </div>
+              <div class="px-5 py-3 rounded-2xl bg-black/50 border border-cola-gold/70 text-center shrink-0">
+                <div class="text-[11px] text-amber-300/90 font-bold">最終得票數</div>
+                <div class="font-display text-3xl sm:text-4xl font-black text-cola-gold">${winner.votes || 0} <span class="text-base text-amber-200">票</span></div>
+              </div>
+            </div>
+          `;
+        }
+
+        const maxVotes = Math.max(1, winner?.votes || 1);
+        document.getElementById('full-ranking-list').innerHTML = sorted.map((c, idx) => {
+          const pctW = Math.min(100, Math.round(((c.votes || 0) / maxVotes) * 100));
+          const isLeader = hasVotes && (c.votes || 0) === (winner.votes || 0);
+          const icon = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+          return `
+            <div class="p-2.5 rounded-xl border ${isLeader ? 'bg-amber-950/50 border-cola-gold/80' : 'bg-[#170707] border-red-900/50'} flex items-center gap-3">
+              <div class="w-8 text-center font-mono font-black text-sm ${isLeader ? 'text-cola-gold' : 'text-red-200/75'} shrink-0">${icon}</div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2 text-xs mb-1">
+                  <span class="font-bold text-white break-words leading-snug"><span class="font-mono text-amber-300/90 mr-1">#${escapeHtml(c.num)}</span>${escapeHtml(c.name)}</span>
+                  <span class="font-mono font-black ${isLeader ? 'text-cola-gold' : 'text-red-200'} shrink-0">${c.votes || 0} 票</span>
+                </div>
+                <div class="w-full h-2 bg-red-950 rounded-full overflow-hidden">
+                  <div class="h-full ${isLeader ? 'bg-gradient-to-r from-amber-500 to-cola-gold' : 'bg-gradient-to-r from-cola-red to-red-400'} transition-all duration-500" style="width:${pctW}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderAllViews() {
+      const pill = document.getElementById('nav-phase-pill');
+      if (appState.phase === 'PRE_SELECT') {
+        pill.textContent = '🧊 預選冰鎮中';
+        pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30';
+      } else if (appState.phase === 'VOTING_OPEN') {
+        pill.textContent = '🔥 開放投票中';
+        pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-500/30 text-amber-300 border border-amber-400/50 animate-pulse';
+      } else {
+        pill.textContent = '🏆 已封盤揭曉';
+        pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-cola-gold text-stone-950';
+      }
+      renderAdminView();
+      renderBigScreenView();
+      updateTimerUI();
+      FirebaseSync.populateFormInputs();
+    }
+
+    function switchView(viewName) {
+      appState.currentView = viewName;
+      ['admin', 'screen', 'code'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+        const btn = document.getElementById(`tab-btn-${v}`);
+        if (btn) {
+          btn.className = v === viewName
+            ? 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1.5 bg-cola-red text-white shadow'
+            : 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1.5 text-red-200/70 hover:text-white';
+        }
+      });
+      renderAllViews();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ---------------- 7. TIMER & UTILITIES ---------------- */
+    function formatMMSS(sec) {
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const txt = formatMMSS(timerSeconds);
+      document.getElementById('admin-timer-display').textContent = txt;
+      document.getElementById('global-timer-text').textContent = txt;
+    }
+
+    function startCountdownTimer(seconds) {
+      if (seconds && timerSeconds <= 0) timerSeconds = seconds;
+      if (appState.phase !== 'VOTING_OPEN') setCompetitionPhase('VOTING_OPEN');
+      clearInterval(timerInterval);
+      const badge = document.getElementById('global-timer-badge');
+      badge.classList.remove('hidden'); badge.classList.add('flex');
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) { timerSeconds--; updateTimerUI(); }
+        else { clearInterval(timerInterval); setCompetitionPhase('CLOSED'); }
+      }, 1000);
+      showToast('⏱️ 已啟動倒數計時！', 'gold');
+    }
+
+    function stopCountdownTimer() {
+      clearInterval(timerInterval);
+      showToast('已暫停倒數計時', 'info');
+    }
+
+    function resetCountdownTimer(seconds = 180) {
+      clearInterval(timerInterval);
+      timerSeconds = seconds;
+      updateTimerUI();
+      const badge = document.getElementById('global-timer-badge');
+      badge.classList.add('hidden'); badge.classList.remove('flex');
+    }
+
+    function copyCodeBlock(preId, btnEl) {
+      const pre = document.getElementById(preId);
+      if (!pre) return;
+      const onCopied = () => {
+        const orig = btnEl.innerHTML;
+        btnEl.innerHTML = `<i class="fa-solid fa-check"></i><span>已複製！</span>`;
+        setTimeout(() => { btnEl.innerHTML = orig; }, 2000);
+        showToast('✅ 已複製規則至剪貼簿！', 'gold');
+      };
+      const ta = document.createElement('textarea');
+      ta.value = pre.innerText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        if (document.execCommand('copy')) onCopied();
+        else if (navigator.clipboard) navigator.clipboard.writeText(pre.innerText).then(onCopied);
+      } catch (e) {
+        if (navigator.clipboard) navigator.clipboard.writeText(pre.innerText).then(onCopied);
+      }
+      document.body.removeChild(ta);
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    function initFizzCanvas() {
+      const canvas = document.getElementById('fizz-bg-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+      window.addEventListener('resize', () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; });
+      const bubbles = Array.from({ length: 28 }, () => ({
+        x: Math.random() * w, y: Math.random() * h, r: Math.random() * 3 + 1.2,
+        speed: Math.random() * 0.8 + 0.3, wobble: Math.random() * Math.PI * 2, isGold: Math.random() > 0.62
+      }));
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+        for (const b of bubbles) {
+          b.y -= b.speed; b.wobble += 0.03;
+          if (b.y < -10) { b.y = h + 10; b.x = Math.random() * w; }
+          ctx.beginPath();
+          ctx.arc(b.x + Math.sin(b.wobble) * 0.6, b.y, b.r, 0, Math.PI * 2);
+          ctx.fillStyle = b.isGold ? 'rgba(251, 191, 36, 0.25)' : 'rgba(248, 113, 113, 0.18)';
+          ctx.fill();
+        }
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    window.addEventListener('load', () => {
+      loadSavedState();
+      FirebaseSync.loadSavedCloudConfig();
+      initFizzCanvas();
+      renderAllViews();
+      FirebaseSync.init(false);
+    });
+  </script>
+</body>
+</html>
