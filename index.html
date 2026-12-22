@@ -355,10 +355,17 @@
 
     /* LINE 登入畫面 */
     .login-can-wrap {
-      width: 76px;
-      height: 126px;
+      width: 66px;
+      height: 134px;
       margin: 0 auto 10px;
       animation: bobbing 2.6s ease-in-out infinite;
+    }
+
+    .login-can-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 8px 10px rgba(230, 0, 18, 0.24));
     }
 
     @keyframes bobbing {
@@ -549,7 +556,7 @@
       margin-bottom: 10px;
     }
 
-    /* 選手可樂罐貨架網格 */
+    /* 選手曲線瓶貨架網格 */
     .can-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -659,12 +666,12 @@
       white-space: nowrap;
     }
 
-    /* 修長立體可樂罐舞台 */
+    /* 修長立體曲線瓶舞台 */
     .can-stage {
       position: relative;
       width: 58px;
-      height: 108px;
-      margin: 4px auto 6px;
+      height: 118px;
+      margin: 2px auto 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -673,7 +680,7 @@
 
     .can-stage svg {
       width: 58px;
-      height: 108px;
+      height: 118px;
       display: block;
       filter: drop-shadow(0 6px 6px rgba(43, 27, 23, 0.16));
       transition: transform 0.18s ease;
@@ -685,14 +692,14 @@
     }
 
     .can-shelf-line {
-      width: 78%;
+      width: 68%;
       height: 4px;
       border-radius: 999px;
-      background: radial-gradient(ellipse at center, rgba(155, 131, 122, 0.26) 0%, transparent 72%);
+      background: radial-gradient(ellipse at center, rgba(155, 131, 122, 0.28) 0%, transparent 72%);
       margin: -4px auto 6px;
     }
 
-    /* 罐身下方寬銘牌（單人＆團體智慧換行不壓縮罐身） */
+    /* 瓶身下方寬銘牌（單人＆團體智慧換行不壓縮曲線瓶） */
     .card-nameplate {
       width: 100%;
       flex: 1;
@@ -766,7 +773,7 @@
       font-weight: 700;
     }
 
-    /* 底部固定 5 格隨身冰桶列 */
+    /* 底部固定 5 格隨身選票籃 */
     .cooler-bar {
       position: fixed;
       left: 0;
@@ -1165,38 +1172,54 @@
   </style>
 </head>
 <body>
-  <!-- 全站共用 SVG 可樂罐漸層與裁切定義（避免重複 ID 渲染異常） -->
+  <!-- 全站共用 SVG 曲線瓶漸層與裁切定義（避免重複 ID 渲染異常） -->
   <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
     <defs>
-      <clipPath id="canBodyClip">
-        <path d="M6 25 L54 25 L54 96 C54 99 51 102 47 104 L13 104 C9 102 6 99 6 96 Z"/>
+      <clipPath id="bottleBodyClip">
+        <path d="M23.5 15 L36.5 15 C36.5 24 37.8 30 41.5 37 C45.8 45 49.5 49 49.5 56 C49.5 65 44 72 44 80 C44 88 48.5 94 48.5 102 C48.5 110 46 114.5 41 116 Q30 119.5 19 116 C14 114.5 11.5 110 11.5 102 C11.5 94 16 88 16 80 C16 72 10.5 65 10.5 56 C10.5 49 14.2 45 18.5 37 C22.2 30 23.5 24 23.5 15 Z"/>
       </clipPath>
 
-      <linearGradient id="canGradRim" x1="0" y1="0" x2="1" y2="0">
+      <linearGradient id="bottleCapSilver" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0%" stop-color="#9CA3AF"/>
-        <stop offset="22%" stop-color="#F3F4F6"/>
-        <stop offset="48%" stop-color="#D1D5DB"/>
-        <stop offset="76%" stop-color="#FFFFFF"/>
+        <stop offset="28%" stop-color="#F9FAFB"/>
+        <stop offset="56%" stop-color="#D1D5DB"/>
+        <stop offset="82%" stop-color="#FFFFFF"/>
         <stop offset="100%" stop-color="#6B7280"/>
       </linearGradient>
 
-      <linearGradient id="canGradSilver" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#D6D3D1"/>
-        <stop offset="18%" stop-color="#FFFFFF"/>
-        <stop offset="48%" stop-color="#F8FAFC"/>
-        <stop offset="76%" stop-color="#E7E5E4"/>
-        <stop offset="100%" stop-color="#B8B2AC"/>
-      </linearGradient>
-
-      <linearGradient id="canGradRed" x1="0" y1="0" x2="1" y2="0">
+      <linearGradient id="bottleCapRed" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0%" stop-color="#9E000C"/>
-        <stop offset="22%" stop-color="#FF2938"/>
-        <stop offset="50%" stop-color="#E60012"/>
-        <stop offset="78%" stop-color="#C80010"/>
+        <stop offset="28%" stop-color="#FF5B66"/>
+        <stop offset="56%" stop-color="#E60012"/>
+        <stop offset="82%" stop-color="#FF2938"/>
         <stop offset="100%" stop-color="#7F000A"/>
       </linearGradient>
 
-      <linearGradient id="canGradGold" x1="0" y1="0" x2="1" y2="0">
+      <linearGradient id="bottleCapGold" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#92400E"/>
+        <stop offset="28%" stop-color="#FEF08A"/>
+        <stop offset="56%" stop-color="#F59E0B"/>
+        <stop offset="82%" stop-color="#FDE047"/>
+        <stop offset="100%" stop-color="#78350F"/>
+      </linearGradient>
+
+      <linearGradient id="bottleGradGlass" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#CBD5E1"/>
+        <stop offset="20%" stop-color="#FFFFFF"/>
+        <stop offset="48%" stop-color="#F8FAFC"/>
+        <stop offset="76%" stop-color="#E2E8F0"/>
+        <stop offset="100%" stop-color="#94A3B8"/>
+      </linearGradient>
+
+      <linearGradient id="bottleGradRed" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#9E000C"/>
+        <stop offset="22%" stop-color="#FF3342"/>
+        <stop offset="50%" stop-color="#E60012"/>
+        <stop offset="78%" stop-color="#C80010"/>
+        <stop offset="100%" stop-color="#7A0009"/>
+      </linearGradient>
+
+      <linearGradient id="bottleGradGold" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0%" stop-color="#B45309"/>
         <stop offset="22%" stop-color="#FEF08A"/>
         <stop offset="50%" stop-color="#FBBF24"/>
@@ -1204,10 +1227,10 @@
         <stop offset="100%" stop-color="#92400E"/>
       </linearGradient>
 
-      <linearGradient id="canGradShine" x1="0" y1="0" x2="1" y2="0">
+      <linearGradient id="bottleGradShine" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
-        <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.48"/>
-        <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+        <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.5"/>
+        <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0.1"/>
         <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
       </linearGradient>
     </defs>
@@ -1394,6 +1417,7 @@
         firebaseConnected: false,
         candidatesLoaded: false,
         voteCheckDone: false,
+        liffReady: false,
         liffError: "",
         voteError: "",
         db: null,
@@ -1615,21 +1639,53 @@
       }
 
       /* =========================================================
-       * 4. 修長立體可樂罐 SVG 產生器（引用頁首共用漸層）
+       * 4. 經典修長曲線瓶 SVG 產生器（引用頁首共用漸層）
        * ========================================================= */
-      function buildSodaCanSvg(numText, variant) {
+      function buildContourBottleSvg(numText, variant) {
         // variant: "silver" | "red" | "gold"
-        const bodyGrad = variant === "red"
-          ? "url(#canGradRed)"
-          : variant === "gold"
-            ? "url(#canGradGold)"
-            : "url(#canGradSilver)";
+        const bottlePath = "M23.5 15 L36.5 15 C36.5 24 37.8 30 41.5 37 C45.8 45 49.5 49 49.5 56 C49.5 65 44 72 44 80 C44 88 48.5 94 48.5 102 C48.5 110 46 114.5 41 116 Q30 119.5 19 116 C14 114.5 11.5 110 11.5 102 C11.5 94 16 88 16 80 C16 72 10.5 65 10.5 56 C10.5 49 14.2 45 18.5 37 C22.2 30 23.5 24 23.5 15 Z";
 
-        const waveFill = variant === "red"
-          ? "rgba(255,244,214,0.92)"
+        const bodyGrad = variant === "red"
+          ? "url(#bottleGradRed)"
+          : variant === "gold"
+            ? "url(#bottleGradGold)"
+            : "url(#bottleGradGlass)";
+
+        const capGrad = variant === "red"
+          ? "url(#bottleCapRed)"
+          : variant === "gold"
+            ? "url(#bottleCapGold)"
+            : "url(#bottleCapSilver)";
+
+        const capTop = variant === "red"
+          ? "#FF4D59"
+          : variant === "gold"
+            ? "#FEF08A"
+            : "#F3F4F6";
+
+        const neckRingFill = variant === "red"
+          ? "#D60010"
+          : variant === "gold"
+            ? "#F59E0B"
+            : "#E2E8F0";
+
+        const edgeStroke = variant === "red"
+          ? "rgba(158,0,12,0.55)"
+          : variant === "gold"
+            ? "rgba(180,83,9,0.55)"
+            : "rgba(148,163,184,0.72)";
+
+        const fluteStroke = variant === "silver"
+          ? "rgba(148,163,184,0.38)"
           : variant === "gold"
             ? "rgba(180,83,9,0.22)"
-            : "#E60012";
+            : "rgba(255,255,255,0.24)";
+
+        const baseShade = variant === "silver"
+          ? "rgba(148,163,184,0.3)"
+          : variant === "gold"
+            ? "rgba(146,64,14,0.28)"
+            : "rgba(122,0,9,0.36)";
 
         const badgeFill = variant === "red"
           ? "#FFFFFF"
@@ -1643,49 +1699,80 @@
             ? "#FEF08A"
             : "#FFFFFF";
 
+        const waveMarkup = variant === "silver"
+          ? `
+              <path d="M8 70 Q30 76 52 70 L52 75.5 Q30 81.5 8 75.5 Z" fill="#E60012" opacity="0.9"/>
+              <path d="M8 66.5 Q30 72.5 52 66.5 L52 68.5 Q30 74.5 8 68.5 Z" fill="#F59E0B" opacity="0.72"/>
+            `
+          : variant === "gold"
+            ? `
+              <path d="M8 47 Q30 42 52 47 L52 68 Q30 73 8 68 Z" fill="rgba(255,255,255,0.28)"/>
+              <path d="M8 71 Q30 76 52 71 L52 75 Q30 80 8 75 Z" fill="rgba(180,83,9,0.28)"/>
+            `
+            : `
+              <path d="M8 47 Q30 42 52 47 L52 68 Q30 73 8 68 Z" fill="rgba(255,246,220,0.92)"/>
+              <path d="M8 71 Q30 76 52 71 L52 74.5 Q30 79.5 8 74.5 Z" fill="rgba(255,246,220,0.52)"/>
+            `;
+
         const labelTextColor = variant === "silver" ? "#DC2626" : variant === "gold" ? "#78350F" : "#FFFFFF";
         const sparkleFill = variant === "silver" ? "#F59E0B" : "#FFFFFF";
-        const numFontSize = String(numText).length >= 3 ? "13" : "16";
+        const numFontSize = String(numText).length >= 3 ? "12.5" : "15";
+        const numY = String(numText).length >= 3 ? "60.5" : "61.5";
 
         return `
-          <svg viewBox="0 0 60 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <!-- 頂部金屬蓋與拉環 -->
-            <ellipse cx="30" cy="11" rx="18" ry="4.5" fill="url(#canGradRim)" stroke="#9CA3AF" stroke-width="0.6"/>
-            <ellipse cx="30" cy="10.5" rx="15" ry="3" fill="#E5E7EB"/>
-            <rect x="26" y="8.6" width="8" height="3.2" rx="1.6" fill="#9CA3AF" opacity="0.85"/>
-            <circle cx="28" cy="10.2" r="0.9" fill="#F9FAFB"/>
+          <svg viewBox="0 0 60 122" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- 皇冠鋸齒瓶蓋 -->
+            <path d="M22 7.5 L22 11.8 L23.6 13.1 L25.2 11.8 L26.8 13.1 L28.4 11.8 L30 13.1 L31.6 11.8 L33.2 13.1 L34.8 11.8 L36.4 13.1 L38 11.8 L38 7.5 Z" fill="${capGrad}"/>
+            <ellipse cx="30" cy="7.5" rx="8" ry="2.4" fill="${capTop}"/>
+            <ellipse cx="27.5" cy="7.1" rx="2.8" ry="0.85" fill="#FFFFFF" opacity="0.48"/>
 
-            <!-- 收腰罐頸 -->
-            <path d="M12 12 C11 17 8 20 6 25 L54 25 C52 20 49 17 48 12 Q30 16 12 12 Z" fill="url(#canGradRim)"/>
+            <!-- 玻璃瓶口環 -->
+            <rect x="22.8" y="13.4" width="14.4" height="2.6" rx="1.3" fill="${neckRingFill}" stroke="${edgeStroke}" stroke-width="0.45"/>
 
-            <!-- 罐身主體 -->
-            <path d="M6 25 L54 25 L54 96 C54 99 51 102 47 104 L13 104 C9 102 6 99 6 96 Z" fill="${bodyGrad}"/>
+            <!-- 經典曲線瓶主體 -->
+            <path d="${bottlePath}" fill="${bodyGrad}"/>
 
-            <!-- 裁切內圖層：波浪腰帶、氣泡點綴、高光反光 -->
-            <g clip-path="url(#canBodyClip)">
-              <path d="M2 52 Q18 39 33 50 T62 43 L62 60 Q45 68 28 57 T2 65 Z" fill="${waveFill}"/>
-              <path d="M2 68 Q20 57 36 66 T62 61 L62 65 Q44 71 29 63 T2 72 Z" fill="${waveFill}" opacity="0.45"/>
+            <!-- 裁切內層：腰帶波浪、上下玻璃稜線、高光反光、厚玻璃底 -->
+            <g clip-path="url(#bottleBodyClip)">
+              <!-- 上半部柔和直紋 -->
+              <path d="M22 36 Q20 41 19 46" stroke="${fluteStroke}" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+              <path d="M26.5 34 Q25.8 39 25.5 46" stroke="${fluteStroke}" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+              <path d="M33.5 34 Q34.2 39 34.5 46" stroke="${fluteStroke}" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+              <path d="M38 36 Q40 41 41 46" stroke="${fluteStroke}" stroke-width="0.9" fill="none" stroke-linecap="round"/>
 
-              <!-- 氣泡小亮點 -->
-              <circle cx="15" cy="36" r="1.8" fill="${sparkleFill}" opacity="0.72"/>
-              <circle cx="43" cy="34" r="1.2" fill="${sparkleFill}" opacity="0.65"/>
-              <circle cx="47" cy="84" r="1.6" fill="${sparkleFill}" opacity="0.6"/>
-              <circle cx="14" cy="88" r="1.2" fill="${sparkleFill}" opacity="0.55"/>
+              <!-- 下半部經典垂直凹凸稜線 -->
+              <path d="M21.5 82 C20 90 18.5 98 19.5 111" stroke="${fluteStroke}" stroke-width="0.95" fill="none" stroke-linecap="round"/>
+              <path d="M26 82 C25.5 91 25 99 25.5 111" stroke="${fluteStroke}" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+              <path d="M34 82 C34.5 91 35 99 34.5 111" stroke="${fluteStroke}" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+              <path d="M38.5 82 C40 90 41.5 98 40.5 111" stroke="${fluteStroke}" stroke-width="0.95" fill="none" stroke-linecap="round"/>
 
-              <!-- 立體圓柱反光 -->
-              <rect x="11" y="24" width="12" height="82" fill="url(#canGradShine)"/>
-              <rect x="44" y="24" width="4" height="82" fill="#FFFFFF" opacity="0.18"/>
+              <!-- 曲線波浪腰帶 -->
+              ${waveMarkup}
+
+              <!-- 氣泡亮點 -->
+              <circle cx="26.5" cy="26" r="1.4" fill="${sparkleFill}" opacity="0.65"/>
+              <circle cx="34.5" cy="31" r="1.1" fill="${sparkleFill}" opacity="0.58"/>
+              <circle cx="42" cy="91" r="1.5" fill="${sparkleFill}" opacity="0.58"/>
+              <circle cx="19" cy="87" r="1.1" fill="${sparkleFill}" opacity="0.52"/>
+
+              <!-- 厚玻璃瓶底折射陰影 -->
+              <path d="M11 111 Q30 116.5 49 111 L49 121 L11 121 Z" fill="${baseShade}"/>
+
+              <!-- 貼合曲線的立體玻璃反光 -->
+              <rect x="14" y="15" width="9" height="105" fill="url(#bottleGradShine)" opacity="0.55"/>
+              <path d="M25.5 18 C24.5 29 17.5 39 15 50 C13.5 58 17.5 68 18.5 79 C19 88 15 95 15.5 103 C16 109 19.5 113 22 114" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.46"/>
+              <path d="M35.5 20 C36.5 29 43 40 45 52 C46 58 43 68 42 79 C41.5 87 45 95 44.5 103" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" fill="none" opacity="0.26"/>
             </g>
 
+            <!-- 精緻外輪廓描邊（確保銀白玻璃瓶在白卡上清晰立體） -->
+            <path d="${bottlePath}" fill="none" stroke="${edgeStroke}" stroke-width="${variant === "silver" ? "0.95" : "0.6"}"/>
+
             <!-- 號碼圓牌 -->
-            <rect x="15" y="45" width="30" height="24" rx="12" fill="${badgeFill}" opacity="0.96"/>
-            <text x="30" y="${numFontSize === "13" ? "61.5" : "62.5"}" text-anchor="middle" font-size="${numFontSize}" font-weight="900" font-family="Noto Sans TC, system-ui, sans-serif" fill="${numColor}">${escapeHtml(numText)}</text>
+            <rect x="16" y="45" width="28" height="22" rx="11" fill="${badgeFill}" opacity="0.97"/>
+            <text x="30" y="${numY}" text-anchor="middle" font-size="${numFontSize}" font-weight="900" font-family="Noto Sans TC, system-ui, sans-serif" fill="${numColor}">${escapeHtml(numText)}</text>
 
-            <!-- 下方品牌氣泡字樣 -->
-            <text x="30" y="88" text-anchor="middle" font-size="8" font-weight="900" letter-spacing="0.8" font-family="Noto Sans TC, system-ui, sans-serif" fill="${labelTextColor}" opacity="0.92">VOTE</text>
-
-            <!-- 底部金屬收邊 -->
-            <path d="M13 104 Q30 108 47 104 L45 107.5 Q30 111 15 107.5 Z" fill="url(#canGradRim)"/>
+            <!-- 下腹品牌字樣 -->
+            <text x="30" y="102" text-anchor="middle" font-size="7.5" font-weight="900" letter-spacing="0.8" font-family="Noto Sans TC, system-ui, sans-serif" fill="${labelTextColor}" opacity="0.92">VOTE</text>
           </svg>
         `;
       }
@@ -1947,7 +2034,7 @@
           : state.candidates;
 
         if (visibleList.length === 0) {
-          grid.innerHTML = `<div class="empty-box">目前尚未挑選選手，點一下可樂罐即可加入！</div>`;
+          grid.innerHTML = `<div class="empty-box">目前尚未挑選選手，點一下曲線瓶即可加入！</div>`;
           return;
         }
 
@@ -1965,7 +2052,7 @@
             <button type="button" class="${cardClasses}" data-id="${escapeHtml(c.id)}" aria-pressed="${isSelected ? "true" : "false"}">
               ${isOnStage ? `<span class="badge-onstage">🎤 演唱中</span>` : ""}
               ${isSelected ? `<span class="badge-selected" aria-label="已選取">✓</span>` : ""}
-              <div class="can-stage">${buildSodaCanSvg(c.num, variant)}</div>
+              <div class="can-stage">${buildContourBottleSvg(c.num, variant)}</div>
               <div class="can-shelf-line" aria-hidden="true"></div>
               <div class="card-nameplate">${renderNameplateHtml(c.name)}</div>
             </button>
@@ -2056,7 +2143,7 @@
 
       function renderLoginScreen() {
         if (!el["login-can-art"].innerHTML) {
-          el["login-can-art"].innerHTML = buildSodaCanSvg("05", "red");
+          el["login-can-art"].innerHTML = buildContourBottleSvg("05", "red");
         }
         const errBox = el["login-error"];
         const retryBtn = el["btn-login-retry"];
@@ -2146,7 +2233,7 @@
           }
         } else {
           if (state.selectedIds.length >= CLOUD_CONFIG.requiredVotes) {
-            showToast("已選滿 5 位囉！請先點一下已選罐子取消再換人");
+            showToast("已選滿 5 位囉！請先點一下已選曲線瓶取消再換人");
             if (navigator.vibrate) navigator.vibrate(40);
             return;
           }
@@ -2536,7 +2623,7 @@
 
         el["btn-filter-selected"].addEventListener("click", () => {
           if (!state.filterSelectedOnly && state.selectedIds.length === 0) {
-            showToast("還沒選擇選手喔，點一下可樂罐就能加入！");
+            showToast("還沒選擇選手喔，點一下曲線瓶就能加入！");
             return;
           }
           state.filterSelectedOnly = !state.filterSelectedOnly;
