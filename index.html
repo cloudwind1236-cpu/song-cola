@@ -1,1274 +1,2599 @@
 <!DOCTYPE html>
-<html lang="zh-TW" class="dark">
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>人氣可樂販賣機｜最佳人氣獎投票</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#E60012">
+  <title>雲林好聲音_最佳"人氣"投票所</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <!-- Firebase Realtime Database Web SDK (Compat v10) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <!-- Official LINE LIFF SDK -->
-  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans TC"', 'sans-serif'],
-          },
-          colors: {
-            cola: {
-              dark: '#110606',
-              red: '#e61d2b',
-              redLight: '#ff3b47',
-              gold: '#fbbf24',
-              line: '#06C755'
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <!-- LINE LIFF SDK v2 & Firebase Compat SDK -->
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
   <style>
     :root {
-      --header-h: 50px;
+      --cola-red: #E60012;
+      --cola-red-dark: #BA000E;
+      --cola-red-soft: #FFF0F1;
+      --fizz-gold: #F59E0B;
+      --fizz-gold-light: #FEF3C7;
+      --line-green: #06C755;
+      --line-green-dark: #05A847;
+      --bg-cream: #FFF8F2;
+      --bg-peach: #FFEFE2;
+      --card-white: #FFFFFF;
+      --ink-main: #2B1B17;
+      --ink-sub: #6B534B;
+      --ink-muted: #9B837A;
+      --line-border: #F2DDD2;
+      --shadow-card: 0 8px 20px rgba(190, 42, 24, 0.08);
+      --shadow-pop: 0 12px 26px rgba(230, 0, 18, 0.22);
     }
 
-    body {
-      background-color: #110606;
-      background-image:
-        radial-gradient(circle at 50% 0%, rgba(230, 29, 43, 0.2) 0%, transparent 55%),
-        radial-gradient(circle at 85% 90%, rgba(251, 191, 36, 0.1) 0%, transparent 45%);
-      color: #f8fafc;
-      overflow-x: hidden;
+    *, *::before, *::after {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
 
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-track { background: #180909; }
-    ::-webkit-scrollbar-thumb { background: #4a1c1c; border-radius: 9999px; }
-
-    /* Metallic Cola Can Gradients (Equal-Weight Edition) */
-    .can-body-unselected {
-      background: linear-gradient(90deg, #3a0b0b 0%, #661717 24%, #7f1d1d 42%, #3a0b0b 78%, #220606 100%);
-      box-shadow: inset 0 1px 4px rgba(255,255,255,0.12), 0 4px 10px rgba(0,0,0,0.45);
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      color: var(--ink-main);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255, 224, 178, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(255, 198, 198, 0.45) 0%, transparent 38%),
+        linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-peach) 55%, #FFFDF9 100%);
+      background-attachment: fixed;
     }
 
-    .can-body-red {
-      background: linear-gradient(90deg, #b91c1c 0%, #ef4444 22%, #fca5a5 36%, #dc2626 54%, #991b1b 84%, #7f1d1d 100%);
-      box-shadow: 0 0 16px rgba(239, 68, 68, 0.55), inset 0 2px 6px rgba(255,255,255,0.32);
-    }
-
-    .can-body-onstage {
-      background: linear-gradient(90deg, #78350f 0%, #b45309 22%, #fbbf24 38%, #d97706 58%, #92400e 84%, #451a03 100%);
-      box-shadow: 0 0 20px rgba(251, 191, 36, 0.7), inset 0 2px 6px rgba(255,255,255,0.4);
-    }
-
-    .can-rim-silver {
-      background: linear-gradient(90deg, #64748b 0%, #f1f5f9 35%, #94a3b8 65%, #475569 100%);
-    }
-
-    @keyframes canPopShake {
-      0% { transform: scale(1) rotate(0deg); }
-      20% { transform: scale(1.08) rotate(-3deg); }
-      40% { transform: scale(1.08) rotate(3deg); }
-      60% { transform: scale(1.04) rotate(-2deg); }
-      80% { transform: scale(1.02) rotate(1deg); }
-      100% { transform: scale(1) rotate(0deg); }
-    }
-    .animate-can-pop {
-      animation: canPopShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-    }
-
-    @keyframes spotlightPulse {
-      0%, 100% {
-        box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.95), 0 0 16px rgba(251, 191, 36, 0.6), 0 0 28px rgba(230, 29, 43, 0.35);
-      }
-      50% {
-        box-shadow: 0 0 0 3px rgba(254, 240, 138, 1), 0 0 26px rgba(251, 191, 36, 0.95), 0 0 42px rgba(230, 29, 43, 0.5);
-      }
-    }
-    .can-on-stage-glow {
-      animation: spotlightPulse 1.5s ease-in-out infinite;
-    }
-
-    @keyframes stageMicBounce {
-      0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-2px) scale(1.08); }
-    }
-    .animate-mic-live {
-      animation: stageMicBounce 1.1s ease-in-out infinite;
-    }
-
-    @keyframes riseBubble {
-      0% { transform: translateY(100%) scale(0.5); opacity: 0; }
-      30% { opacity: 0.85; }
-      100% { transform: translateY(-120%) scale(1.15); opacity: 0; }
-    }
-    .card-bubble {
-      position: absolute;
-      bottom: 4px;
-      border-radius: 9999px;
+    /* 背景漂浮氣泡 */
+    .bubble-bg {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
       pointer-events: none;
-      animation: riseBubble 2.4s infinite ease-in;
+      z-index: 0;
     }
 
-    .cooler-glass {
-      background: rgba(24, 9, 9, 0.95);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+    .bubble {
+      position: absolute;
+      bottom: -80px;
+      border-radius: 999px;
+      animation: floatUp linear infinite;
+      opacity: 0.42;
     }
 
-    .pb-safe {
-      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    .bubble.b1 { left: 7%;  width: 22px; height: 22px; background: rgba(255, 255, 255, 0.85); animation-duration: 13s; animation-delay: 0s; }
+    .bubble.b2 { left: 22%; width: 14px; height: 14px; background: rgba(245, 158, 11, 0.35);  animation-duration: 11s; animation-delay: -3s; }
+    .bubble.b3 { left: 41%; width: 28px; height: 28px; background: rgba(230, 0, 18, 0.12);   animation-duration: 16s; animation-delay: -7s; }
+    .bubble.b4 { left: 63%; width: 16px; height: 16px; background: rgba(255, 255, 255, 0.9); animation-duration: 12s; animation-delay: -2s; }
+    .bubble.b5 { left: 79%; width: 24px; height: 24px; background: rgba(245, 158, 11, 0.28); animation-duration: 15s; animation-delay: -9s; }
+    .bubble.b6 { left: 92%; width: 12px; height: 12px; background: rgba(230, 0, 18, 0.16);   animation-duration: 10s; animation-delay: -5s; }
+
+    @keyframes floatUp {
+      0%   { transform: translateY(0) translateX(0); opacity: 0; }
+      15%  { opacity: 0.48; }
+      85%  { opacity: 0.38; }
+      100% { transform: translateY(-115vh) translateX(14px); opacity: 0; }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 置頂容器：合併頁首與台上演唱列，消除間隙與重疊 */
+    .top-sticky-stack {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 16px rgba(186, 0, 14, 0.18);
+    }
+
+    .site-header {
+      background: linear-gradient(135deg, #F51223 0%, var(--cola-red) 55%, var(--cola-red-dark) 100%);
+      color: #FFFFFF;
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+    }
+
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+
+    .brand-meta {
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .phase-pill.is-open {
+      background: #FFF7CC;
+      color: #9A3412;
+      border-color: #FCD34D;
+    }
+
+    .phase-pill.is-closed {
+      background: rgba(31, 41, 55, 0.55);
+      color: #F3F4F6;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .net-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      opacity: 0.92;
+      white-space: nowrap;
+    }
+
+    .net-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #FCD34D;
+      flex-shrink: 0;
+    }
+
+    .net-dot.online { background: #4ADE80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.85); }
+    .net-dot.offline { background: #FB923C; }
+
+    .btn-sound {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-sound:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.28); }
+
+    /* 台上演唱中聚光置頂列 */
+    .onstage-sticky {
+      background: linear-gradient(90deg, #FFF3B0 0%, #FDE047 50%, #FCD34D 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.65);
+      border-bottom: 2px solid #F59E0B;
+      color: #5C2A00;
+      padding: 8px 12px;
+    }
+
+    .onstage-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .onstage-info {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .onstage-tag {
+      flex-shrink: 0;
+      background: #B45309;
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      animation: pulseGlow 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(180, 83, 9, 0.45); }
+      50%      { box-shadow: 0 0 0 6px rgba(180, 83, 9, 0); }
+    }
+
+    .onstage-name {
+      font-size: 13px;
+      font-weight: 900;
+      color: #451A03;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .onstage-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .btn-onstage-pick, .btn-onstage-locate {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s ease;
+    }
+
+    .btn-onstage-pick {
+      background: var(--cola-red);
+      color: #FFFFFF;
+      box-shadow: 0 3px 8px rgba(230, 0, 18, 0.3);
+    }
+
+    .btn-onstage-pick.is-selected {
+      background: #16A34A;
+      box-shadow: 0 3px 8px rgba(22, 163, 74, 0.3);
+    }
+
+    .btn-onstage-locate {
+      background: rgba(255, 255, 255, 0.85);
+      color: #78350F;
+      border: 1px solid rgba(180, 83, 9, 0.3);
+    }
+
+    .btn-onstage-pick:active, .btn-onstage-locate:active { transform: scale(0.94); }
+
+    /* 主內容區 */
+    .main-content {
+      flex: 1;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 12px 24px;
+    }
+
+    .main-content.with-cooler {
+      padding-bottom: calc(138px + env(safe-area-inset-bottom));
+    }
+
+    /* 載入畫面 */
+    .state-card {
+      background: var(--card-white);
+      border: 1.5px solid var(--line-border);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      padding: 28px 20px;
+      text-align: center;
+      margin-top: 16px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 4px solid #FFE4E6;
+      border-top-color: var(--cola-red);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* LINE 登入畫面 */
+    .login-can-wrap {
+      width: 76px;
+      height: 126px;
+      margin: 0 auto 10px;
+      animation: bobbing 2.6s ease-in-out infinite;
+    }
+
+    @keyframes bobbing {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50%      { transform: translateY(-6px) rotate(2deg); }
+    }
+
+    .login-kicker {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--cola-red-soft);
+      color: var(--cola-red);
+      font-size: 11px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .login-title {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--ink-main);
+      line-height: 1.3;
+    }
+
+    .login-desc {
+      margin: 0 auto 16px;
+      max-width: 340px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-sub);
+    }
+
+    .rule-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .rule-chip {
+      background: #FFF7ED;
+      border: 1px solid #FED7AA;
+      color: #9A3412;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .btn-line-login {
+      width: 100%;
+      max-width: 320px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #10D661 0%, var(--line-green) 55%, var(--line-green-dark) 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(6, 199, 85, 0.28);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-line-login:active { transform: scale(0.97); filter: brightness(0.96); }
+    .btn-line-login:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-retry {
+      margin-top: 10px;
+      padding: 9px 18px;
+      border: 1.5px solid var(--line-border);
+      border-radius: 999px;
+      background: #FFFFFF;
+      color: var(--ink-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .error-box {
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #B91C1C;
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: left;
+    }
+
+    /* 狀態與觀眾列（清爽單行） */
+    .status-strip {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--line-border);
+      border-radius: 16px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 12px rgba(190, 42, 24, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .voter-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .voter-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--line-green);
+      background: #DCFCE7;
+      color: #166534;
+      font-size: 12px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .voter-text {
+      min-width: 0;
+    }
+
+    .voter-name {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-sub {
+      font-size: 11px;
+      color: var(--ink-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-filter-selected {
+      flex-shrink: 0;
+      border: 1.5px solid #FDBA74;
+      background: #FFF7ED;
+      color: #C2410C;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .btn-filter-selected.active {
+      background: var(--cola-red);
+      border-color: var(--cola-red);
+      color: #FFFFFF;
+    }
+
+    .countdown-bar {
+      background: linear-gradient(90deg, #FFF7ED 0%, #FFEDD5 100%);
+      border: 1px solid #FDBA74;
+      color: #9A3412;
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+      padding: 6px 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    /* 選手可樂罐貨架網格 */
+    .can-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    @media (min-width: 580px) {
+      .can-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    @media (min-width: 720px) {
+      .can-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 350px) {
+      .can-grid { gap: 7px; }
+    }
+
+    .can-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 12px 6px 10px;
+      background: var(--card-white);
+      border: 2px solid #F4E2D8;
+      border-radius: 18px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      user-select: none;
+      text-align: center;
+      width: 100%;
+      font-family: inherit;
+      color: inherit;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .can-card:active {
+      transform: scale(0.96);
+    }
+
+    .can-card.is-selected {
+      background: linear-gradient(180deg, #FFF5F5 0%, #FFE8E9 100%);
+      border-color: var(--cola-red);
+      box-shadow: var(--shadow-pop);
+      transform: translateY(-2px);
+    }
+
+    .can-card.is-onstage {
+      background: linear-gradient(180deg, #FFFDF0 0%, #FEF3C7 100%);
+      border-color: #F59E0B;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28), 0 10px 22px rgba(217, 119, 6, 0.22);
+    }
+
+    .can-card.is-onstage.is-selected {
+      background: linear-gradient(180deg, #FFFBEB 0%, #FEE2E2 100%);
+      border-color: var(--cola-red);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45), var(--shadow-pop);
+    }
+
+    .can-card.is-flashing {
+      animation: spotlightFlash 0.6s ease 3;
+    }
+
+    @keyframes spotlightFlash {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.55); }
+    }
+
+    /* 卡片左上 / 右上狀態角標 */
+    .badge-selected {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--cola-red);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 6px rgba(230, 0, 18, 0.35);
+      z-index: 2;
+    }
+
+    .badge-onstage {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #D97706, #F59E0B);
+      color: #FFFFFF;
+      font-size: 9px;
+      font-weight: 900;
+      box-shadow: 0 2px 6px rgba(180, 83, 9, 0.3);
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    /* 修長立體可樂罐舞台 */
+    .can-stage {
+      position: relative;
+      width: 58px;
+      height: 108px;
+      margin: 4px auto 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .can-stage svg {
+      width: 58px;
+      height: 108px;
+      display: block;
+      filter: drop-shadow(0 6px 6px rgba(43, 27, 23, 0.16));
+      transition: transform 0.18s ease;
+    }
+
+    .can-card.is-selected .can-stage svg {
+      transform: translateY(-2px);
+      filter: drop-shadow(0 8px 10px rgba(230, 0, 18, 0.28));
+    }
+
+    .can-shelf-line {
+      width: 78%;
+      height: 4px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(155, 131, 122, 0.26) 0%, transparent 72%);
+      margin: -4px auto 6px;
+    }
+
+    /* 罐身下方寬銘牌（單人＆團體智慧換行不壓縮罐身） */
+    .card-nameplate {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+      padding: 0 2px;
+    }
+
+    .name-solo {
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.3;
+      color: var(--ink-main);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    .group-title {
+      font-size: 12.5px;
+      font-weight: 900;
+      line-height: 1.25;
+      color: var(--cola-red-dark);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    .group-divider {
+      width: 70%;
+      height: 1px;
+      background: #EED5C8;
+      margin: 2px auto;
+    }
+
+    .can-card.is-selected .group-divider {
+      background: rgba(230, 0, 18, 0.25);
+    }
+
+    .group-members {
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: var(--ink-sub);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    .group-members.is-no-title {
+      font-size: 11px;
+      color: var(--ink-main);
+      font-weight: 700;
+    }
+
+    .member-token {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .empty-box {
+      grid-column: 1 / -1;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px dashed #E7C6B5;
+      border-radius: 18px;
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--ink-sub);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* 底部固定 5 格隨身冰桶列 */
+    .cooler-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 2px solid #F6D5C8;
+      box-shadow: 0 -8px 24px rgba(155, 42, 24, 0.12);
+      padding: 9px 12px max(10px, env(safe-area-inset-bottom));
+    }
+
+    .cooler-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .cooler-slots {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .cooler-slot {
+      position: relative;
+      height: 40px;
+      border-radius: 10px;
+      border: 1.5px dashed #E5C2B2;
+      background: #FFF9F5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 3px;
+      color: var(--ink-muted);
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 0;
+    }
+
+    .cooler-slot.filled {
+      border-style: solid;
+      border-color: var(--cola-red);
+      background: linear-gradient(180deg, #FFF1F2 0%, #FFE4E6 100%);
+      color: var(--cola-red-dark);
+      cursor: pointer;
+    }
+
+    .cooler-slot-num {
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--cola-red);
+    }
+
+    .cooler-slot-name {
+      width: 100%;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1.15;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--ink-main);
+    }
+
+    .cooler-slot-x {
+      position: absolute;
+      top: -5px;
+      right: -4px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #2B1B17;
+      color: #FFFFFF;
+      font-size: 9px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      line-height: 1;
+    }
+
+    .cooler-action-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-submit {
+      flex: 1;
+      border: none;
+      border-radius: 13px;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #F51223 0%, var(--cola-red) 60%, var(--cola-red-dark) 100%);
+      box-shadow: 0 5px 14px rgba(230, 0, 18, 0.3);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-submit:active:not(:disabled) { transform: scale(0.98); }
+
+    .btn-submit:disabled {
+      cursor: not-allowed;
+      box-shadow: none;
+      background: #E2D5CF;
+      color: #7A635A;
+    }
+
+    .btn-submit.is-prepare {
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FCD34D;
+    }
+
+    .btn-submit.is-ready {
+      animation: ctaPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes ctaPulse {
+      0%, 100% { box-shadow: 0 5px 14px rgba(230, 0, 18, 0.3); }
+      50%      { box-shadow: 0 6px 22px rgba(230, 0, 18, 0.55); }
+    }
+
+    /* 收據頁面 */
+    .receipt-card {
+      background: var(--card-white);
+      border: 2px solid #F9C6C9;
+      border-radius: 24px;
+      box-shadow: var(--shadow-card);
+      padding: 24px 18px;
+      margin-top: 8px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .receipt-top-stripe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--cola-red),
+        var(--cola-red) 12px,
+        #F59E0B 12px,
+        #F59E0B 24px
+      );
+    }
+
+    .receipt-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #DCFCE7;
+      color: #166534;
+      font-size: 12px;
+      font-weight: 900;
+      margin: 6px 0 8px;
+    }
+
+    .receipt-title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--cola-red-dark);
+    }
+
+    .receipt-voter {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 4px auto 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+
+    .receipt-time {
+      margin: 0 0 16px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .receipt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .receipt-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #FFF6F5;
+      border: 1px solid #FBD0D3;
+    }
+
+    .receipt-item-num {
+      flex-shrink: 0;
+      min-width: 44px;
+      padding: 4px 6px;
+      border-radius: 9px;
+      background: var(--cola-red);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .receipt-item-name {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink-main);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .receipt-item-vote {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--cola-red);
+      background: #FFFFFF;
+      border: 1px solid #FCA5A5;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* 確認彈窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(43, 27, 23, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #FFFFFF;
+      border-radius: 22px;
+      border: 2px solid #FBD0D3;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.25);
+      padding: 20px 18px;
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--cola-red-dark);
+      text-align: center;
+    }
+
+    .modal-sub {
+      margin: 0 0 14px;
+      font-size: 12px;
+      color: var(--ink-sub);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .modal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 9px;
+    }
+
+    .btn-modal-cancel {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line-border);
+      background: #FFF9F5;
+      color: var(--ink-sub);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .btn-modal-confirm {
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(180deg, #F51223 0%, var(--cola-red) 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(230, 0, 18, 0.3);
+    }
+
+    .btn-modal-confirm:disabled, .btn-modal-cancel:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* 吐司通知 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(128px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      z-index: 95;
+      max-width: min(92vw, 380px);
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(43, 27, 23, 0.92);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 慶祝紙花 */
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 70;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -16px;
+      width: 9px;
+      height: 14px;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(680deg); opacity: 0.15; }
+    }
+
+    .site-footer {
+      text-align: center;
+      padding: 14px 12px 10px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bubble, .login-can-wrap, .onstage-tag, .btn-submit.is-ready, .can-card.is-flashing, .confetti-piece {
+        animation: none !important;
+      }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-cola-red selection:text-white relative">
+<body>
+  <!-- 全站共用 SVG 可樂罐漸層與裁切定義（避免重複 ID 渲染異常） -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="canBodyClip">
+        <path d="M6 25 L54 25 L54 96 C54 99 51 102 47 104 L13 104 C9 102 6 99 6 96 Z"/>
+      </clipPath>
 
-  <!-- Background Rising Soda Bubbles -->
-  <canvas id="fizz-bg-canvas" class="fixed inset-0 pointer-events-none z-0 opacity-30"></canvas>
+      <linearGradient id="canGradRim" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#9CA3AF"/>
+        <stop offset="22%" stop-color="#F3F4F6"/>
+        <stop offset="48%" stop-color="#D1D5DB"/>
+        <stop offset="76%" stop-color="#FFFFFF"/>
+        <stop offset="100%" stop-color="#6B7280"/>
+      </linearGradient>
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 w-11/12 max-w-sm pointer-events-none"></div>
+      <linearGradient id="canGradSilver" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#D6D3D1"/>
+        <stop offset="18%" stop-color="#FFFFFF"/>
+        <stop offset="48%" stop-color="#F8FAFC"/>
+        <stop offset="76%" stop-color="#E7E5E4"/>
+        <stop offset="100%" stop-color="#B8B2AC"/>
+      </linearGradient>
 
-  <!-- ================= SLIM AUDIENCE HEADER ================= -->
-  <header id="app-header" class="sticky top-0 z-40 bg-[#160707]/95 backdrop-blur-md border-b border-red-950/80 shadow-lg">
-    <div class="max-w-md mx-auto px-3 py-2 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-cola-red to-red-900 flex items-center justify-center shadow-md shadow-red-600/30 border border-red-400/40 shrink-0">
-          <i class="fa-solid fa-bottle-droplet text-cola-gold text-sm"></i>
-        </div>
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="font-black tracking-tight text-sm text-white truncate">人氣可樂販賣機</span>
-          <span id="nav-phase-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">
-            連線中
-          </span>
-        </div>
-      </div>
+      <linearGradient id="canGradRed" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#9E000C"/>
+        <stop offset="22%" stop-color="#FF2938"/>
+        <stop offset="50%" stop-color="#E60012"/>
+        <stop offset="78%" stop-color="#C80010"/>
+        <stop offset="100%" stop-color="#7F000A"/>
+      </linearGradient>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <span id="conn-dot" title="雲端同步狀態" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-        <button type="button" onclick="toggleSoundMute()" id="sound-toggle-btn" title="切換開罐氣泡音效" class="w-8 h-8 rounded-lg bg-[#260e0e] hover:bg-[#381414] border border-red-900/60 text-xs flex items-center justify-center transition">
-          <i id="sound-icon" class="fa-solid fa-volume-high text-cola-gold"></i>
-        </button>
-      </div>
-    </div>
-  </header>
+      <linearGradient id="canGradGold" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#B45309"/>
+        <stop offset="22%" stop-color="#FEF08A"/>
+        <stop offset="50%" stop-color="#FBBF24"/>
+        <stop offset="78%" stop-color="#F59E0B"/>
+        <stop offset="100%" stop-color="#92400E"/>
+      </linearGradient>
 
-  <!-- ================= PURE AUDIENCE VOTING MAIN VIEW ================= -->
-  <main class="flex-1 relative z-10 w-full max-w-md mx-auto pb-40 pt-3 px-3">
+      <linearGradient id="canGradShine" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+        <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+        <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+  </svg>
 
-    <!-- Strict LINE Login Gate (Default visible until LINE login succeeds) -->
-    <div id="line-auth-gate" class="mb-4">
-      <div class="rounded-3xl bg-gradient-to-b from-[#13261a] to-[#120707] border-2 border-[#06C755]/50 p-7 text-center shadow-2xl space-y-4">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-[#06C755]/20 border border-[#06C755]/60 flex items-center justify-center text-[#4ade80] text-3xl">
-          <i class="fa-brands fa-line animate-pulse"></i>
-        </div>
-        <div>
-          <h3 class="text-lg font-black text-white">正在驗證您的 LINE 帳號...</h3>
-          <p class="text-xs text-emerald-200/80 mt-1">請稍候，驗證完成後即可領取 5 罐人氣可樂！</p>
-        </div>
-        <div class="flex justify-center pt-1">
-          <span class="w-6 h-6 rounded-full border-2 border-[#06C755] border-t-transparent animate-spin"></span>
-        </div>
-      </div>
-    </div>
+  <!-- 氣泡背景 -->
+  <div class="bubble-bg" aria-hidden="true">
+    <span class="bubble b1"></span>
+    <span class="bubble b2"></span>
+    <span class="bubble b3"></span>
+    <span class="bubble b4"></span>
+    <span class="bubble b5"></span>
+    <span class="bubble b6"></span>
+  </div>
 
-    <!-- Authenticated Audience Identity Strip -->
-    <div id="identity-strip" class="hidden items-center justify-between gap-2 px-3 py-2 mb-2.5 rounded-2xl bg-[#112118]/90 border border-[#06C755]/35 shadow-sm">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div id="line-user-avatar" class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#06C755] to-emerald-400 flex items-center justify-center text-white font-black text-xs shrink-0 border border-white/60 overflow-hidden">
-          L
-        </div>
-        <div class="min-w-0 leading-tight">
-          <div id="line-user-name" class="font-bold text-xs text-white truncate">LINE 觀眾</div>
-          <div id="line-user-status-text" class="text-[10px] text-emerald-300/85 truncate">已驗證 LINE 帳號 • 每人 5 票（同分均權）</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Compact Stage Status Strip -->
-    <div id="stage-banner" class="hidden rounded-xl px-3 py-2 mb-2.5 border text-xs transition-all"></div>
-
-    <!-- Submitted Receipt Card (Shown only after current LINE user has voted) -->
-    <div id="voted-receipt" class="hidden mb-4 rounded-3xl bg-[#1c0a0a] border border-cola-red/60 p-5 shadow-2xl text-center"></div>
-
-    <!-- Vending Machine Voting Area -->
-    <div id="vending-area" class="hidden">
-      <!-- Sticky Spotlight + Slim Search & Filter Row -->
-      <div class="sticky z-30 bg-[#110606]/95 py-1.5 backdrop-blur-md space-y-2 mb-2" style="top: var(--header-h, 50px);">
-        <div id="now-singing-spotlight" class="hidden"></div>
-
-        <div class="flex items-center gap-2">
-          <div class="relative flex-1">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-red-200/40 text-xs"></i>
-            <input
-              id="search-input"
-              type="text"
-              oninput="handleSearchAndFilter()"
-              placeholder="搜尋編號、姓名或團體成員"
-              class="w-full pl-8 pr-7 py-2 rounded-xl bg-[#200c0c] border border-red-900/50 text-xs text-white placeholder-red-200/35 focus:outline-none focus:border-red-400 transition"
-            />
-            <button type="button" id="clear-search-btn" onclick="clearSearchInput()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-red-200/50 hover:text-white text-xs">
-              <i class="fa-solid fa-circle-xmark"></i>
-            </button>
+  <div class="app-shell">
+    <!-- 置頂頁首 + 台上演唱中聚光列 -->
+    <div class="top-sticky-stack">
+      <header class="site-header">
+        <div class="header-inner">
+          <div class="brand-group">
+            <div class="brand-badge" aria-hidden="true">🥤</div>
+            <div class="brand-text">
+              <h1 class="brand-title">雲林好聲音_最佳"人氣"投票所</h1>
+              <div class="brand-meta">
+                <span id="phase-badge" class="phase-pill">載入中</span>
+                <span class="net-status">
+                  <span id="net-dot" class="net-dot"></span>
+                  <span id="net-label">連線中</span>
+                </span>
+              </div>
+            </div>
           </div>
-          <button
-            type="button"
-            id="filter-selected-btn"
-            onclick="toggleFilterOnlySelected()"
-            class="shrink-0 px-3 py-2 rounded-xl bg-[#200c0c] border border-red-900/50 text-xs font-bold text-red-100 hover:border-red-400 transition whitespace-nowrap"
-          >
-            <span id="filter-btn-label">已選 0/5</span>
-          </button>
+          <button id="btn-sound" class="btn-sound" type="button" aria-label="切換音效">🔊</button>
+        </div>
+      </header>
+
+      <div id="onstage-sticky" class="onstage-sticky hidden" role="status" aria-live="polite">
+        <div class="onstage-inner">
+          <div class="onstage-info">
+            <span class="onstage-tag">🎤 演唱中</span>
+            <span id="onstage-name" class="onstage-name"></span>
+          </div>
+          <div class="onstage-actions">
+            <button id="btn-onstage-pick" class="btn-onstage-pick" type="button">+ 選他</button>
+            <button id="btn-onstage-locate" class="btn-onstage-locate" type="button">定位</button>
+          </div>
         </div>
       </div>
-
-      <!-- Subtle Count Header -->
-      <div class="flex items-center justify-between px-1 mb-1.5 text-[11px] text-red-200/60">
-        <span>點擊可樂罐加入選票（每人 5 票，不重複）</span>
-        <span id="vending-count-label" class="font-mono">載入中</span>
-      </div>
-
-      <!-- 3-Column Contestant Cola Can Grid -->
-      <div id="contestants-grid" class="grid grid-cols-3 gap-2"></div>
     </div>
 
-    <!-- Subtle Audience Footer -->
-    <div class="mt-8 pt-3 border-t border-red-950/50 text-center text-[10px] text-red-200/35">
-      最佳人氣獎・觀眾專屬投票頁（每人限投 1 次・共 5 票）
-    </div>
-  </main>
+    <!-- 主內容 -->
+    <main id="main-content" class="main-content">
+      <!-- 1. 載入中 -->
+      <section id="view-loading" class="state-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <div style="font-size:15px;font-weight:900;">正在準備人氣投票所…</div>
+        <div id="loading-sub" style="margin-top:6px;font-size:12px;color:#6B534B;">同步 LINE 帳號與選手名單中</div>
+      </section>
 
-  <!-- ================= SLIM BOTTOM STICKY 5-VOTE TRAY ================= -->
-  <div id="bottom-cooler-bar" class="hidden fixed bottom-0 left-0 right-0 z-40 cooler-glass border-t border-red-900/70 shadow-[0_-8px_24px_rgba(0,0,0,0.75)]">
-    <div class="max-w-md mx-auto px-3 pt-2 pb-safe">
-      <div class="flex items-center justify-between mb-1.5 px-0.5">
-        <span class="text-[11px] font-bold text-red-100/85">已選選手</span>
-        <span id="cooler-count-badge" class="text-[11px] font-mono font-bold text-red-300">0 / 5 票</span>
+      <!-- 2. 嚴格 LINE 登入驗證頁 -->
+      <section id="view-login" class="state-card hidden">
+        <div id="login-can-art" class="login-can-wrap" aria-hidden="true"></div>
+        <span class="login-kicker">雲林好聲音・觀眾專屬投票</span>
+        <h2 class="login-title">雲林好聲音_最佳"人氣"投票所</h2>
+        <p class="login-desc">為維持投票公平，請先使用 LINE 帳號登入領取投票資格，每個帳號限投一次。</p>
+        <div class="rule-chips">
+          <span class="rule-chip">每人 5 票（均權）</span>
+          <span class="rule-chip">選滿 5 位不同組別</span>
+          <span class="rule-chip">送出後無法修改</span>
+        </div>
+        <button id="btn-line-login" class="btn-line-login" type="button">
+          <span>使用 LINE 帳號登入領取 5 票</span>
+        </button>
+        <div id="login-error" class="error-box hidden"></div>
+        <button id="btn-login-retry" class="btn-retry hidden" type="button">重新整理再試一次</button>
+      </section>
+
+      <!-- 3. 投票選單頁 -->
+      <section id="view-voting" class="hidden">
+        <div class="status-strip">
+          <div class="voter-info">
+            <div id="voter-avatar" class="voter-avatar">L</div>
+            <div class="voter-text">
+              <div id="voter-name" class="voter-name">LINE 觀眾</div>
+              <div id="status-sub" class="status-sub">點選 5 位選手加入投票籃</div>
+            </div>
+          </div>
+          <button id="btn-filter-selected" class="btn-filter-selected" type="button">已選 0/5</button>
+        </div>
+
+        <div id="countdown-bar" class="countdown-bar hidden"></div>
+        <div id="can-grid" class="can-grid"></div>
+      </section>
+
+      <!-- 4. 已截止畫面（未投票者） -->
+      <section id="view-closed" class="state-card hidden">
+        <div style="font-size:44px;margin-bottom:8px;" aria-hidden="true">⏰</div>
+        <h2 style="margin:0 0 8px;font-size:20px;font-weight:900;color:#2B1B17;">人氣票選已截止</h2>
+        <p style="margin:0;font-size:13px;line-height:1.6;color:#6B534B;">感謝您的熱情關注，請鎖定現場舞台等待揭曉最佳人氣獎得主！</p>
+      </section>
+
+      <!-- 5. 投票完成收據頁 -->
+      <section id="view-receipt" class="receipt-card hidden">
+        <div class="receipt-top-stripe" aria-hidden="true"></div>
+        <div class="receipt-badge">✓ 已完成投票紀錄</div>
+        <h2 class="receipt-title">感謝您的 5 票應援！</h2>
+        <div class="receipt-voter">
+          <div id="receipt-avatar" class="voter-avatar" style="width:24px;height:24px;font-size:11px;">L</div>
+          <span id="receipt-name">LINE 觀眾</span>
+        </div>
+        <div id="receipt-time" class="receipt-time"></div>
+        <div id="receipt-list" class="receipt-list"></div>
+      </section>
+    </main>
+
+    <footer id="site-footer" class="site-footer">
+      雲林好聲音_最佳"人氣"投票所
+    </footer>
+  </div>
+
+  <!-- 底部固定 5 格隨身選票籃 -->
+  <div id="cooler-bar" class="cooler-bar hidden">
+    <div class="cooler-inner">
+      <div id="cooler-slots" class="cooler-slots"></div>
+      <div class="cooler-action-row">
+        <button id="btn-submit" class="btn-submit" type="button" disabled>再選 5 位即可送出</button>
       </div>
-
-      <div id="cooler-slots-container" class="grid grid-cols-5 gap-1.5 mb-2.5"></div>
-
-      <button
-        type="button"
-        id="submit-btn"
-        onclick="handleOpenConfirmModal()"
-        class="w-full py-3 px-4 rounded-xl font-black text-sm tracking-wide transition-all flex items-center justify-center gap-2"
-      ></button>
     </div>
   </div>
 
-  <!-- ================= CONFIRM BALLOT SUBMISSION MODAL ================= -->
-  <div id="confirm-submit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#2a1010] to-[#160707] border-2 border-cola-gold p-5 shadow-2xl">
-      <div class="text-center mb-3">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-2xl mb-2">
-          🥤
-        </div>
-        <h3 class="text-base font-black text-white">確認送出這 5 票？</h3>
-        <p class="text-xs text-red-200/75 mt-0.5">送出後將立即計入人氣票數並鎖定，無法更改。</p>
-      </div>
-
-      <div id="modal-picks-list" class="space-y-1.5 mb-4 max-h-64 overflow-y-auto pr-1"></div>
-
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" id="modal-cancel-btn" onclick="closeConfirmModal()" class="py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold text-xs transition">
-          返回調整
-        </button>
-        <button type="button" id="modal-confirm-btn" onclick="executeFinalVoteSubmit()" class="py-2.5 px-4 rounded-xl bg-cola-red hover:bg-red-600 text-white font-black text-xs shadow-lg shadow-red-600/30 transition flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-check"></i>
-          <span>確認送出</span>
-        </button>
+  <!-- 送出前確認彈窗 -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-panel">
+      <h3 id="confirm-modal-title" class="modal-title">確定送出這 5 票嗎？</h3>
+      <p class="modal-sub">每位觀眾限投一次，送出後將無法修改或取消。</p>
+      <div id="confirm-list" class="modal-list"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-modal" class="btn-modal-cancel" type="button">再看一下</button>
+        <button id="btn-confirm-submit" class="btn-modal-confirm" type="button">確定送出！</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= AUDIENCE APP SCRIPT ================= -->
+  <!-- 吐司提示 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 慶祝紙花容器 -->
+  <div id="confetti-layer" class="confetti-layer hidden" aria-hidden="true"></div>
+
   <script>
-    const CLOUD_CONFIG = {
-      apiKey: "",
-      databaseURL: "https://song-cola-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "song-cola",
-      liffId: "2013326305-NZWetYRR"
-    };
+    (function () {
+      "use strict";
 
-    const DRAFT_STORAGE_KEY = 'COLA_VOTE_DRAFTS_BY_UID_V2';
-    const LIFF_TRIED_KEY = 'COLA_VOTE_LIFF_TRIED_V2';
-    const LIFF_REDIRECT_URI = 'https://cloudwind1236-cpu.github.io/song-cola/?mode=vote';
-
-    const state = {
-      phase: 'PRE_SELECT',      // 'PRE_SELECT' | 'VOTING_OPEN' | 'CLOSED'
-      onStageId: '',
-      candidates: [],
-      candidatesLoaded: false,
-      firebaseConnected: false,
-      realLineProfile: null,
-      lineAuthStatus: 'loading', // 'loading' | 'logged_in' | 'required' | 'error'
-      lineAuthError: '',
-      receiptLoaded: false,
-      submittedBallot: null,    // { picks: string[], timestamp: number } | null
-      draftsByUid: {},          // { [uid]: string[] }
-      filterOnlySelected: false,
-      searchQuery: '',
-      isSubmitting: false
-    };
-
-    let db = null;
-    let activeReceiptRef = null;
-
-    /* ---------------- 1. WEB AUDIO SYNTH (POP & FIZZ) ---------------- */
-    const SoundEngine = {
-      ctx: null,
-      muted: false,
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-      },
-      playCanPop() {
-        if (this.muted) return;
-        try {
-          this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.045);
-          gain.gain.setValueAtTime(0.25, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.065);
-
-          const len = Math.floor(this.ctx.sampleRate * 0.2);
-          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const out = buf.getChannelData(0);
-          for (let i = 0; i < len; i++) out[i] = Math.random() * 2 - 1;
-          const noise = this.ctx.createBufferSource();
-          noise.buffer = buf;
-          const bp = this.ctx.createBiquadFilter();
-          bp.type = 'bandpass';
-          bp.frequency.setValueAtTime(4200, now + 0.04);
-          const hGain = this.ctx.createGain();
-          hGain.gain.setValueAtTime(0.01, now);
-          hGain.gain.linearRampToValueAtTime(0.16, now + 0.05);
-          hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          noise.connect(bp);
-          bp.connect(hGain);
-          hGain.connect(this.ctx.destination);
-          noise.start(now + 0.035);
-          noise.stop(now + 0.23);
-        } catch (e) {}
-      },
-      playUnselect() {
-        if (this.muted) return;
-        try {
-          this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(360, now);
-          osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.095);
-        } catch (e) {}
-      },
-      playSubmitEruption() {
-        if (this.muted) return;
-        try {
-          this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          const len = Math.floor(this.ctx.sampleRate * 0.6);
-          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const out = buf.getChannelData(0);
-          for (let i = 0; i < len; i++) out[i] = Math.random() * 2 - 1;
-          const noise = this.ctx.createBufferSource();
-          noise.buffer = buf;
-          const hp = this.ctx.createBiquadFilter();
-          hp.type = 'highpass';
-          hp.frequency.setValueAtTime(2800, now);
-          const nGain = this.ctx.createGain();
-          nGain.gain.setValueAtTime(0.2, now);
-          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
-          noise.connect(hp);
-          hp.connect(nGain);
-          nGain.connect(this.ctx.destination);
-          noise.start(now);
-
-          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-            const osc = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-            g.gain.setValueAtTime(0.18, now + idx * 0.06);
-            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.7);
-            osc.connect(g);
-            g.connect(this.ctx.destination);
-            osc.start(now + idx * 0.06);
-            osc.stop(now + idx * 0.06 + 0.72);
-          });
-        } catch (e) {}
-      }
-    };
-
-    function toggleSoundMute() {
-      SoundEngine.muted = !SoundEngine.muted;
-      const icon = document.getElementById('sound-icon');
-      icon.className = SoundEngine.muted
-        ? 'fa-solid fa-volume-xmark text-red-400'
-        : 'fa-solid fa-volume-high text-cola-gold';
-      if (!SoundEngine.muted) SoundEngine.playCanPop();
-      showToast(SoundEngine.muted ? '🔇 已關閉音效' : '🔊 已開啟開罐氣泡音效', SoundEngine.muted ? 'info' : 'gold');
-    }
-
-    /* ---------------- 2. HELPERS & LOCAL DRAFT STORAGE ---------------- */
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    function normalizePicksArray(val) {
-      if (Array.isArray(val)) return [...new Set(val.filter(Boolean))].slice(0, 5);
-      if (val && typeof val === 'object') {
-        const arr = [];
-        if (val.v1) arr.push(val.v1, val.v2, val.v3, val.v4, val.v5);
-        if (val.gold) arr.push(val.gold);
-        if (Array.isArray(val.reds)) arr.push(...val.reds);
-        return [...new Set(arr.filter(Boolean))].slice(0, 5);
-      }
-      return [];
-    }
-
-    function normalizeCandidate(c, key, fallbackIdx) {
-      return {
-        id: key || c.id,
-        num: String(c.num || String(fallbackIdx + 1).padStart(2, '0')),
-        name: String(c.name || '參賽選手'),
-        order: typeof c.order === 'number' ? c.order : fallbackIdx
+      /* =========================================================
+       * 1. 雲端連線設定（已填入您的 song-cola 與真實 LIFF ID）
+       * ========================================================= */
+      const CLOUD_CONFIG = {
+        databaseURL: "https://song-cola-default-rtdb.asia-southeast1.firebasedatabase.app",
+        liffId: "2013326305-NZWetYRR",
+        requiredVotes: 5
       };
-    }
 
-    function loadDrafts() {
-      try {
-        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') state.draftsByUid = parsed;
+      const STORAGE_KEYS = {
+        soundMuted: "yl_voice_sound_muted",
+        coolerPrefix: "yl_voice_cooler_"
+      };
+
+      /* =========================================================
+       * 2. 狀態與 DOM 快取
+       * ========================================================= */
+      const state = {
+        phase: "PREPARE",       // PREPARE | OPEN | CLOSED
+        onStageId: "",
+        countdownEnd: 0,
+        candidates: [],
+        candidateMap: {},
+        selectedIds: [],
+        lineProfile: null,      // { uid, displayName, pictureUrl }
+        receipt: null,
+        filterSelectedOnly: false,
+        isSubmitting: false,
+        isSoundMuted: false,
+        firebaseConnected: false,
+        candidatesLoaded: false,
+        voteCheckDone: false,
+        liffError: "",
+        voteError: "",
+        db: null,
+        audioCtx: null,
+        toastTimer: null,
+        countdownTimer: null,
+        voteTimeoutTimer: null
+      };
+
+      const el = {};
+
+      function cacheElements() {
+        const ids = [
+          "phase-badge", "net-dot", "net-label", "btn-sound",
+          "onstage-sticky", "onstage-name", "btn-onstage-pick", "btn-onstage-locate",
+          "main-content", "view-loading", "loading-sub",
+          "view-login", "login-can-art", "btn-line-login", "login-error", "btn-login-retry",
+          "view-voting", "voter-avatar", "voter-name", "status-sub",
+          "btn-filter-selected", "countdown-bar", "can-grid",
+          "view-closed", "view-receipt", "receipt-avatar", "receipt-name",
+          "receipt-time", "receipt-list",
+          "cooler-bar", "cooler-slots", "btn-submit",
+          "confirm-modal", "confirm-list", "btn-cancel-modal", "btn-confirm-submit",
+          "toast", "confetti-layer", "site-footer"
+        ];
+        ids.forEach((id) => {
+          el[id] = document.getElementById(id);
+        });
+      }
+
+      /* =========================================================
+       * 3. 共用工具函式（安全轉義、資料整理、團體名稱解析）
+       * ========================================================= */
+      function escapeHtml(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function sanitizeHttpUrl(url) {
+        const str = String(url || "").trim();
+        if (/^https:\/\//i.test(str) || /^http:\/\//i.test(str)) {
+          return str;
         }
-      } catch (e) {}
-    }
+        return "";
+      }
 
-    function saveDrafts() {
-      try {
-        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(state.draftsByUid));
-      } catch (e) {}
-    }
+      function formatNumberBadge(numRaw) {
+        const cleaned = String(numRaw == null ? "" : numRaw).replace(/^#+/, "").trim();
+        if (!cleaned) return "--";
+        if (/^\d+$/.test(cleaned)) return cleaned.padStart(2, "0");
+        return cleaned;
+      }
 
-    function getCurrentPicks() {
-      if (!state.realLineProfile) return [];
-      const uid = state.realLineProfile.uid;
-      state.draftsByUid[uid] = normalizePicksArray(state.draftsByUid[uid]);
-      return state.draftsByUid[uid];
-    }
+      function normalizePhase(rawPhase) {
+        const p = String(rawPhase || "").trim().toUpperCase();
+        if (["OPEN", "VOTING", "ACTIVE", "LIVE", "STARTED"].includes(p)) return "OPEN";
+        if (["CLOSED", "CLOSE", "LOCKED", "REVEAL", "REVEALED", "END", "ENDED", "STOPPED"].includes(p)) return "CLOSED";
+        return "PREPARE";
+      }
 
-    function getShortDisplayName(name) {
-      const raw = String(name || '').trim();
-      const m = raw.match(/^([^（(]+)[（(]/);
-      if (m && m[1].trim().length >= 2) return m[1].trim();
-      return raw;
-    }
+      function normalizeCandidates(rawData) {
+        if (!rawData || typeof rawData !== "object") return [];
+        const entries = Array.isArray(rawData)
+          ? rawData.map((item, idx) => [String(idx), item])
+          : Object.entries(rawData);
 
-    function renderCanLabelHTML(rawName, isOnStage, isSelected) {
-      const raw = String(rawName || '').trim();
-      const subColorClass = (isOnStage && !isSelected) ? 'text-amber-50/90' : 'text-red-100/85';
+        const list = [];
+        entries.forEach(([key, item]) => {
+          if (!item || typeof item !== "object") return;
+          const id = String(item.id != null && String(item.id).trim() !== "" ? item.id : key).trim();
+          if (!id) return;
 
-      const groupMatch = raw.match(/^([^（(]+?)\s*[（(]([^）)]+)[）)]$/);
-      if (groupMatch) {
-        const title = groupMatch[1].trim();
-        const membersRaw = groupMatch[2].trim();
-        const titleSize = title.length <= 4 ? 'text-xs' : (title.length <= 7 ? 'text-[11px]' : 'text-[10px]');
-        const memberSize = membersRaw.length <= 12 ? 'text-[9.5px]' : (membersRaw.length <= 24 ? 'text-[8.5px]' : 'text-[8px]');
-        const wrappedMembers = escapeHtml(membersRaw).replace(/([、,，\/／])/g, '$1<wbr>');
+          const numRaw = String(item.num != null ? item.num : "").replace(/^#+/, "").trim();
+          const numDisplay = formatNumberBadge(numRaw);
+          const numericNum = /^\d+$/.test(numRaw) ? Number(numRaw) : 9999;
+          const hasValidOrder = item.order !== undefined && item.order !== null && item.order !== "" && Number.isFinite(Number(item.order));
+          const orderNum = hasValidOrder ? Number(item.order) : numericNum;
+          const name = String(item.name || item.displayName || item.title || "未命名選手").trim();
+
+          list.push({
+            id: id,
+            num: numDisplay,
+            numericNum: numericNum,
+            order: orderNum,
+            name: name
+          });
+        });
+
+        list.sort((a, b) => {
+          if (a.order !== b.order) return a.order - b.order;
+          if (a.numericNum !== b.numericNum) return a.numericNum - b.numericNum;
+          return a.id.localeCompare(b.id, "zh-Hant");
+        });
+
+        return list;
+      }
+
+      function parseNameDisplay(rawName) {
+        const clean = String(rawName || "").trim();
+        if (!clean) {
+          return { isGroup: false, title: "未命名選手", members: [], shortName: "未命名" };
+        }
+
+        // 形式一：團名（成員1、成員2、成員3）或半形括號
+        const parenMatch = clean.match(/^([^（(]+)[（(]([^）)]+)[）)]$/);
+        if (parenMatch) {
+          const title = parenMatch[1].trim();
+          const members = parenMatch[2]
+            .split(/[、,，/／]+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          return {
+            isGroup: members.length > 0,
+            title: title || clean,
+            members: members,
+            shortName: title || members[0] || clean
+          };
+        }
+
+        // 形式二：無團名，以頓號 / 逗號 / 斜線分隔的多位成員
+        if (/[、,，/／]/.test(clean)) {
+          const members = clean
+            .split(/[、,，/／]+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          if (members.length > 1) {
+            return {
+              isGroup: true,
+              title: "",
+              members: members,
+              shortName: members.slice(0, 2).join("、") + (members.length > 2 ? "…" : "")
+            };
+          }
+        }
+
+        // 形式三：單人姓名
+        return {
+          isGroup: false,
+          title: clean,
+          members: [],
+          shortName: clean
+        };
+      }
+
+      function renderNameplateHtml(rawName) {
+        const info = parseNameDisplay(rawName);
+        if (!info.isGroup) {
+          return `<div class="name-solo">${escapeHtml(info.title)}</div>`;
+        }
+        const memberHtml = info.members
+          .map((m) => `<span class="member-token">${escapeHtml(m)}</span>`)
+          .join("、");
+        if (info.title) {
+          return `
+            <div class="group-title">${escapeHtml(info.title)}</div>
+            <div class="group-divider"></div>
+            <div class="group-members">${memberHtml}</div>
+          `;
+        }
+        return `<div class="group-members is-no-title">${memberHtml}</div>`;
+      }
+
+      function extractReceiptIds(receipt) {
+        if (!receipt || typeof receipt !== "object") return [];
+        if (Array.isArray(receipt.picks)) {
+          return receipt.picks.filter((v) => typeof v === "string" && v.trim() !== "");
+        }
+        if (receipt.picks && typeof receipt.picks === "object") {
+          return Object.values(receipt.picks).filter((v) => typeof v === "string" && v.trim() !== "");
+        }
+        return [receipt.v1, receipt.v2, receipt.v3, receipt.v4, receipt.v5]
+          .filter((v) => typeof v === "string" && v.trim() !== "");
+      }
+
+      function formatTaiwanTime(ms) {
+        const date = new Date(Number(ms) || Date.now());
+        try {
+          return date.toLocaleString("zh-TW", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false
+          });
+        } catch (err) {
+          return date.toLocaleString();
+        }
+      }
+
+      function renderAvatarInto(container, profile) {
+        if (!container) return;
+        const name = (profile && profile.displayName) ? profile.displayName : "L";
+        const initial = name.trim().charAt(0).toUpperCase() || "L";
+        const safeUrl = sanitizeHttpUrl(profile && profile.pictureUrl);
+
+        container.innerHTML = "";
+        if (!safeUrl) {
+          container.textContent = initial;
+          return;
+        }
+        const img = document.createElement("img");
+        img.src = safeUrl;
+        img.alt = name;
+        img.style.width = "100%";
+        img.style.height = "100%";
+        img.style.borderRadius = "50%";
+        img.style.objectFit = "cover";
+        img.addEventListener("error", () => {
+          container.innerHTML = "";
+          container.textContent = initial;
+        });
+        container.appendChild(img);
+      }
+
+      /* =========================================================
+       * 4. 修長立體可樂罐 SVG 產生器（引用頁首共用漸層）
+       * ========================================================= */
+      function buildSodaCanSvg(numText, variant) {
+        // variant: "silver" | "red" | "gold"
+        const bodyGrad = variant === "red"
+          ? "url(#canGradRed)"
+          : variant === "gold"
+            ? "url(#canGradGold)"
+            : "url(#canGradSilver)";
+
+        const waveFill = variant === "red"
+          ? "rgba(255,244,214,0.92)"
+          : variant === "gold"
+            ? "rgba(180,83,9,0.22)"
+            : "#E60012";
+
+        const badgeFill = variant === "red"
+          ? "#FFFFFF"
+          : variant === "gold"
+            ? "#451A03"
+            : "#E60012";
+
+        const numColor = variant === "red"
+          ? "#B80010"
+          : variant === "gold"
+            ? "#FEF08A"
+            : "#FFFFFF";
+
+        const labelTextColor = variant === "silver" ? "#DC2626" : variant === "gold" ? "#78350F" : "#FFFFFF";
+        const sparkleFill = variant === "silver" ? "#F59E0B" : "#FFFFFF";
+        const numFontSize = String(numText).length >= 3 ? "13" : "16";
+
         return `
-          <div class="font-black ${titleSize} leading-tight text-white drop-shadow break-words w-full">${escapeHtml(title)}</div>
-          <div class="font-bold ${memberSize} leading-[1.24] ${subColorClass} break-words w-full mt-1 pt-1 border-t border-white/20">${wrappedMembers}</div>
+          <svg viewBox="0 0 60 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- 頂部金屬蓋與拉環 -->
+            <ellipse cx="30" cy="11" rx="18" ry="4.5" fill="url(#canGradRim)" stroke="#9CA3AF" stroke-width="0.6"/>
+            <ellipse cx="30" cy="10.5" rx="15" ry="3" fill="#E5E7EB"/>
+            <rect x="26" y="8.6" width="8" height="3.2" rx="1.6" fill="#9CA3AF" opacity="0.85"/>
+            <circle cx="28" cy="10.2" r="0.9" fill="#F9FAFB"/>
+
+            <!-- 收腰罐頸 -->
+            <path d="M12 12 C11 17 8 20 6 25 L54 25 C52 20 49 17 48 12 Q30 16 12 12 Z" fill="url(#canGradRim)"/>
+
+            <!-- 罐身主體 -->
+            <path d="M6 25 L54 25 L54 96 C54 99 51 102 47 104 L13 104 C9 102 6 99 6 96 Z" fill="${bodyGrad}"/>
+
+            <!-- 裁切內圖層：波浪腰帶、氣泡點綴、高光反光 -->
+            <g clip-path="url(#canBodyClip)">
+              <path d="M2 52 Q18 39 33 50 T62 43 L62 60 Q45 68 28 57 T2 65 Z" fill="${waveFill}"/>
+              <path d="M2 68 Q20 57 36 66 T62 61 L62 65 Q44 71 29 63 T2 72 Z" fill="${waveFill}" opacity="0.45"/>
+
+              <!-- 氣泡小亮點 -->
+              <circle cx="15" cy="36" r="1.8" fill="${sparkleFill}" opacity="0.72"/>
+              <circle cx="43" cy="34" r="1.2" fill="${sparkleFill}" opacity="0.65"/>
+              <circle cx="47" cy="84" r="1.6" fill="${sparkleFill}" opacity="0.6"/>
+              <circle cx="14" cy="88" r="1.2" fill="${sparkleFill}" opacity="0.55"/>
+
+              <!-- 立體圓柱反光 -->
+              <rect x="11" y="24" width="12" height="82" fill="url(#canGradShine)"/>
+              <rect x="44" y="24" width="4" height="82" fill="#FFFFFF" opacity="0.18"/>
+            </g>
+
+            <!-- 號碼圓牌 -->
+            <rect x="15" y="45" width="30" height="24" rx="12" fill="${badgeFill}" opacity="0.96"/>
+            <text x="30" y="${numFontSize === "13" ? "61.5" : "62.5"}" text-anchor="middle" font-size="${numFontSize}" font-weight="900" font-family="Noto Sans TC, system-ui, sans-serif" fill="${numColor}">${escapeHtml(numText)}</text>
+
+            <!-- 下方品牌氣泡字樣 -->
+            <text x="30" y="88" text-anchor="middle" font-size="8" font-weight="900" letter-spacing="0.8" font-family="Noto Sans TC, system-ui, sans-serif" fill="${labelTextColor}" opacity="0.92">VOTE</text>
+
+            <!-- 底部金屬收邊 -->
+            <path d="M13 104 Q30 108 47 104 L45 107.5 Q30 111 15 107.5 Z" fill="url(#canGradRim)"/>
+          </svg>
         `;
       }
 
-      const len = raw.length;
-      let sizeClass = 'text-sm font-black leading-snug';
-      if (len >= 5 && len <= 8) sizeClass = 'text-[11px] font-black leading-tight';
-      else if (len >= 9 && len <= 16) sizeClass = 'text-[10px] font-bold leading-[1.24]';
-      else if (len > 16) sizeClass = 'text-[9px] font-bold leading-[1.2]';
-      const wrapped = escapeHtml(raw).replace(/([、,，\/／])/g, '$1<wbr>');
-      return `<div class="${sizeClass} text-white drop-shadow break-words w-full">${wrapped}</div>`;
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      let colors = 'bg-[#2a0f0f]/95 border-red-500 text-white';
-      if (type === 'gold') colors = 'bg-gradient-to-r from-amber-950/95 via-[#381a05]/95 to-amber-950/95 border-cola-gold text-amber-200';
-      if (type === 'warn') colors = 'bg-red-950/95 border-amber-400 text-amber-200';
-      toast.className = `px-4 py-2.5 rounded-2xl border-2 ${colors} shadow-2xl text-xs font-bold flex items-center gap-2 transition-all duration-300 pointer-events-auto backdrop-blur-md`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 2800);
-    }
-
-    function syncHeaderHeightVar() {
-      const header = document.getElementById('app-header');
-      if (header) {
-        document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`);
-      }
-    }
-
-    /* ---------------- 3. FIREBASE REALTIME DB (PARALLEL INIT) ---------------- */
-    function initFirebase() {
-      const dbUrl = (CLOUD_CONFIG.databaseURL || '').trim().replace(/\/+$/, '');
-      if (!dbUrl || typeof firebase === 'undefined') {
-        updateConnDot(false);
-        return;
-      }
-
-      try {
-        const fbConfig = { databaseURL: dbUrl };
-        if (CLOUD_CONFIG.apiKey) fbConfig.apiKey = CLOUD_CONFIG.apiKey;
-        if (CLOUD_CONFIG.projectId) fbConfig.projectId = CLOUD_CONFIG.projectId;
-
-        if (!firebase.apps.length) firebase.initializeApp(fbConfig);
-        if (CLOUD_CONFIG.apiKey && firebase.auth) {
-          firebase.auth().signInAnonymously().catch(() => {});
+      /* =========================================================
+       * 5. 音效與提示
+       * ========================================================= */
+      function initAudioPreference() {
+        try {
+          state.isSoundMuted = localStorage.getItem(STORAGE_KEYS.soundMuted) === "1";
+        } catch (err) {
+          state.isSoundMuted = false;
         }
+        el["btn-sound"].textContent = state.isSoundMuted ? "🔇" : "🔊";
+      }
 
-        db = firebase.database();
+      function toggleSound() {
+        state.isSoundMuted = !state.isSoundMuted;
+        el["btn-sound"].textContent = state.isSoundMuted ? "🔇" : "🔊";
+        try {
+          localStorage.setItem(STORAGE_KEYS.soundMuted, state.isSoundMuted ? "1" : "0");
+        } catch (err) {}
+        showToast(state.isSoundMuted ? "已關閉按鍵音效" : "已開啟氣泡音效");
+      }
 
-        db.ref('.info/connected').on('value', (snap) => {
-          state.firebaseConnected = snap.val() === true;
-          updateConnDot(state.firebaseConnected);
-        });
+      function playTone(type) {
+        if (state.isSoundMuted) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!state.audioCtx) state.audioCtx = new AudioCtx();
+          if (state.audioCtx.state === "suspended") state.audioCtx.resume();
 
-        // Listen to stage config (phase & onStageId)
-        db.ref('config').on('value', (snap) => {
-          const val = snap.val();
-          if (!val) return;
-          if (val.phase) state.phase = val.phase;
-          state.onStageId = typeof val.onStageId === 'string' ? val.onStageId : '';
-          renderAll();
-        });
-
-        // Listen to candidates roster
-        db.ref('candidates').on('value', (snap) => {
-          const val = snap.val();
-          state.candidatesLoaded = true;
-          if (val) {
-            const list = Object.keys(val).map((key, idx) => normalizeCandidate(val[key] || {}, key, idx));
-            list.sort((a, b) => a.order - b.order || a.num.localeCompare(b.num, 'zh-Hant', { numeric: true }));
-            state.candidates = list;
-            // Remove deleted contestants from saved draft
-            if (state.realLineProfile) {
-              const validIds = new Set(list.map(c => c.id));
-              const uid = state.realLineProfile.uid;
-              const cleaned = normalizePicksArray(state.draftsByUid[uid]).filter(id => validIds.has(id));
-              if (cleaned.length !== (state.draftsByUid[uid] || []).length) {
-                state.draftsByUid[uid] = cleaned;
-                saveDrafts();
-              }
-            }
+          const now = state.audioCtx.currentTime;
+          if (type === "select") {
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(860, now + 0.08);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.connect(gain);
+            gain.connect(state.audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.12);
+          } else if (type === "remove") {
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(360, now);
+            osc.frequency.exponentialRampToValueAtTime(220, now + 0.08);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.connect(gain);
+            gain.connect(state.audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          } else if (type === "success") {
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+              const osc = state.audioCtx.createOscillator();
+              const gain = state.audioCtx.createGain();
+              osc.type = "sine";
+              const start = now + i * 0.075;
+              osc.frequency.setValueAtTime(freq, start);
+              gain.gain.setValueAtTime(0.09, start);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+              osc.connect(gain);
+              gain.connect(state.audioCtx.destination);
+              osc.start(start);
+              osc.stop(start + 0.3);
+            });
           }
-          renderAll();
-        });
-
-        // If LINE login already completed before Firebase was ready, attach personal receipt listener
-        if (state.realLineProfile) {
-          attachPersonalReceiptListener(state.realLineProfile.uid);
+        } catch (err) {
+          // 手機裝置限制自動播放時安靜略過
         }
-      } catch (err) {
-        console.error('Firebase init error:', err);
-        updateConnDot(false);
       }
-    }
 
-    // Privacy-first & lightweight: each audience phone only listens to ITS OWN /votes/{uid}
-    function attachPersonalReceiptListener(uid) {
-      if (!db || !uid) return;
-      if (activeReceiptRef) {
-        try { activeReceiptRef.off(); } catch (e) {}
+      function showToast(message) {
+        if (!el["toast"]) return;
+        el["toast"].textContent = message;
+        el["toast"].classList.add("show");
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          el["toast"].classList.remove("show");
+        }, 2400);
       }
-      activeReceiptRef = db.ref(`votes/${uid}`);
-      activeReceiptRef.on('value', (snap) => {
-        state.receiptLoaded = true;
-        const val = snap.val();
-        if (val && val.picks) {
-          state.submittedBallot = {
-            picks: normalizePicksArray(val.picks),
-            timestamp: val.timestamp || Date.now()
-          };
+
+      function launchConfetti() {
+        const layer = el["confetti-layer"];
+        if (!layer) return;
+        const colors = ["#E60012", "#F59E0B", "#FACC15", "#06C755", "#FFFFFF", "#FB7185"];
+        layer.innerHTML = "";
+        layer.classList.remove("hidden");
+
+        for (let i = 0; i < 36; i++) {
+          const piece = document.createElement("span");
+          piece.className = "confetti-piece";
+          piece.style.left = `${Math.random() * 100}%`;
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDuration = `${2.2 + Math.random() * 1.4}s`;
+          piece.style.animationDelay = `${Math.random() * 0.4}s`;
+          layer.appendChild(piece);
+        }
+        setTimeout(() => {
+          layer.classList.add("hidden");
+          layer.innerHTML = "";
+        }, 4200);
+      }
+
+      /* =========================================================
+       * 6. 隨身暫存籃（依 LINE UID 隔離儲存）
+       * ========================================================= */
+      function getCoolerStorageKey() {
+        return state.lineProfile ? `${STORAGE_KEYS.coolerPrefix}${state.lineProfile.uid}` : "";
+      }
+
+      function loadCoolerFromStorage() {
+        const key = getCoolerStorageKey();
+        if (!key) return;
+        try {
+          const saved = JSON.parse(localStorage.getItem(key) || "[]");
+          if (Array.isArray(saved)) {
+            state.selectedIds = [...new Set(saved.filter((id) => typeof id === "string"))].slice(0, CLOUD_CONFIG.requiredVotes);
+          }
+        } catch (err) {
+          state.selectedIds = [];
+        }
+      }
+
+      function saveCoolerToStorage() {
+        const key = getCoolerStorageKey();
+        if (!key) return;
+        try {
+          localStorage.setItem(key, JSON.stringify(state.selectedIds));
+        } catch (err) {}
+      }
+
+      function clearCoolerStorage() {
+        const key = getCoolerStorageKey();
+        if (!key) return;
+        try {
+          localStorage.removeItem(key);
+        } catch (err) {}
+      }
+
+      function pruneSelectedIds() {
+        if (!state.candidatesLoaded || state.candidates.length === 0) return;
+        const valid = state.selectedIds.filter((id) => Boolean(state.candidateMap[id]));
+        if (valid.length !== state.selectedIds.length) {
+          state.selectedIds = valid;
+          saveCoolerToStorage();
+        }
+      }
+
+      /* =========================================================
+       * 7. 畫面渲染
+       * ========================================================= */
+      function renderHeaderMeta() {
+        const badge = el["phase-badge"];
+        badge.classList.remove("is-open", "is-closed");
+        if (state.phase === "OPEN") {
+          badge.textContent = "開放投票中";
+          badge.classList.add("is-open");
+        } else if (state.phase === "CLOSED") {
+          badge.textContent = "已截止";
+          badge.classList.add("is-closed");
         } else {
-          state.submittedBallot = null;
-        }
-        renderAll();
-      }, () => {
-        state.receiptLoaded = true;
-        renderAll();
-      });
-    }
-
-    function updateConnDot(online) {
-      const dot = document.getElementById('conn-dot');
-      if (!dot) return;
-      dot.className = online
-        ? 'w-2.5 h-2.5 rounded-full bg-[#06C755] shadow-[0_0_8px_#06C755]'
-        : 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-      dot.title = online ? '已即時連線至投票伺服器' : '連線中或網路不穩';
-    }
-
-    /* ---------------- 4. STRICT LINE LIFF LOGIN (PARALLEL INIT) ---------------- */
-    function triggerLineLogin() {
-      if (typeof liff === 'undefined' || !CLOUD_CONFIG.liffId) {
-        state.lineAuthStatus = 'error';
-        state.lineAuthError = 'LINE 登入元件尚未載入，請重新整理頁面。';
-        renderAll();
-        return;
-      }
-      try { sessionStorage.setItem(LIFF_TRIED_KEY, '1'); } catch (e) {}
-      try {
-        liff.login({ redirectUri: LIFF_REDIRECT_URI });
-      } catch (err) {
-        console.error('LIFF login failed:', err);
-        state.lineAuthStatus = 'error';
-        state.lineAuthError = '無法開啟 LINE 登入，請改用手機 LINE App 掃碼進入。';
-        renderAll();
-      }
-    }
-
-    async function initLineLiff() {
-      if (typeof liff === 'undefined' || !CLOUD_CONFIG.liffId) {
-        state.lineAuthStatus = 'error';
-        state.lineAuthError = 'LINE 登入元件載入失敗，請確認網路連線後重新整理頁面。';
-        renderAll();
-        return;
-      }
-
-      try {
-        await liff.init({ liffId: CLOUD_CONFIG.liffId });
-
-        if (liff.isLoggedIn()) {
-          try { sessionStorage.removeItem(LIFF_TRIED_KEY); } catch (e) {}
-          const profile = await liff.getProfile();
-          if (profile && profile.userId) {
-            state.realLineProfile = {
-              uid: profile.userId,
-              displayName: profile.displayName || 'LINE 觀眾',
-              short: (profile.displayName || 'L').slice(0, 1),
-              pictureUrl: (typeof profile.pictureUrl === 'string' && /^https:\/\//.test(profile.pictureUrl)) ? profile.pictureUrl : ''
-            };
-            state.lineAuthStatus = 'logged_in';
-            state.lineAuthError = '';
-            if (db) attachPersonalReceiptListener(profile.userId);
-            renderAll();
-            showToast(`✅ 歡迎 ${state.realLineProfile.displayName}！已領取 5 罐投票額度`, 'gold');
-            return;
-          }
+          badge.textContent = "預選冰鎮中";
         }
 
-        const params = new URLSearchParams(window.location.search);
-        const hasAuthError = params.has('error');
-        let alreadyTried = false;
-        try { alreadyTried = sessionStorage.getItem(LIFF_TRIED_KEY) === '1'; } catch (e) {}
+        el["net-dot"].className = state.firebaseConnected ? "net-dot online" : "net-dot offline";
+        el["net-label"].textContent = state.firebaseConnected ? "即時連線" : "重新連線中";
+      }
 
-        if (typeof liff.isInClient === 'function' && liff.isInClient() && !hasAuthError && !alreadyTried) {
-          triggerLineLogin();
+      function renderOnStageBar() {
+        const showBar = Boolean(
+          state.lineProfile &&
+          state.voteCheckDone &&
+          !state.receipt &&
+          state.phase !== "CLOSED" &&
+          state.onStageId &&
+          state.candidateMap[state.onStageId]
+        );
+
+        if (!showBar) {
+          el["onstage-sticky"].classList.add("hidden");
           return;
         }
 
-        state.lineAuthStatus = hasAuthError ? 'error' : 'required';
-        state.lineAuthError = hasAuthError ? '您已取消或未完成 LINE 授權，請重新點擊登入才能領取 5 票。' : '';
-        renderAll();
-      } catch (err) {
-        console.warn('LINE LIFF init error:', err);
-        state.lineAuthStatus = 'error';
-        state.lineAuthError = 'LINE 驗證暫時無法連線，請確認您是在手機 LINE App 中掃碼並重新開啟。';
-        renderAll();
-      }
-    }
+        const c = state.candidateMap[state.onStageId];
+        const info = parseNameDisplay(c.name);
+        const isSelected = state.selectedIds.includes(c.id);
 
-    /* ---------------- 5. SELECTION & SUBMISSION ---------------- */
-    function handleContestantCanClick(cid) {
-      if (!state.realLineProfile) {
-        showToast('請先完成 LINE 登入才能投票', 'warn');
-        return;
-      }
-      if (state.submittedBallot) {
-        showToast('您已經完成投票囉！感謝您的參與', 'info');
-        return;
-      }
-      if (state.phase === 'CLOSED') {
-        showToast('本場投票已截止，請看舞台大螢幕揭曉結果', 'warn');
-        return;
+        el["onstage-name"].textContent = `#${c.num} ${info.shortName}`;
+        el["btn-onstage-pick"].textContent = isSelected ? "✓ 已選" : "+ 選他";
+        el["btn-onstage-pick"].classList.toggle("is-selected", isSelected);
+        el["onstage-sticky"].classList.remove("hidden");
       }
 
-      const picks = getCurrentPicks();
-      const idx = picks.indexOf(cid);
-      if (idx !== -1) {
-        picks.splice(idx, 1);
-        SoundEngine.playUnselect();
-        saveDrafts();
-        renderAll();
-        return;
-      }
+      function renderCountdown() {
+        clearInterval(state.countdownTimer);
+        state.countdownTimer = null;
 
-      if (picks.length >= 5) {
-        showToast('已選滿 5 位選手！如需更換請先取消其中一位', 'warn');
-        return;
-      }
+        const update = () => {
+          const remaining = state.countdownEnd - Date.now();
+          if (state.phase !== "OPEN" || !state.countdownEnd || remaining <= 0) {
+            el["countdown-bar"].classList.add("hidden");
+            clearInterval(state.countdownTimer);
+            state.countdownTimer = null;
+            return;
+          }
+          const totalSec = Math.ceil(remaining / 1000);
+          const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+          const secs = String(totalSec % 60).padStart(2, "0");
+          el["countdown-bar"].textContent = `⏳ 距離投票截止剩下 ${mins}:${secs}`;
+          el["countdown-bar"].classList.remove("hidden");
+        };
 
-      picks.push(cid);
-      SoundEngine.playCanPop();
-      saveDrafts();
-      renderAll();
-
-      requestAnimationFrame(() => {
-        const el = document.getElementById(`can-card-${cid}`);
-        if (el) {
-          el.classList.remove('animate-can-pop');
-          void el.offsetWidth;
-          el.classList.add('animate-can-pop');
+        update();
+        if (state.phase === "OPEN" && state.countdownEnd > Date.now()) {
+          state.countdownTimer = setInterval(update, 1000);
         }
-      });
-    }
-
-    function handleSearchAndFilter() {
-      const input = document.getElementById('search-input');
-      state.searchQuery = input.value;
-      document.getElementById('clear-search-btn').classList.toggle('hidden', state.searchQuery.length === 0);
-      renderAll();
-    }
-
-    function clearSearchInput() {
-      document.getElementById('search-input').value = '';
-      state.searchQuery = '';
-      document.getElementById('clear-search-btn').classList.add('hidden');
-      renderAll();
-    }
-
-    function toggleFilterOnlySelected() {
-      state.filterOnlySelected = !state.filterOnlySelected;
-      renderAll();
-    }
-
-    function scrollToContestantCan(cid) {
-      if (state.filterOnlySelected || state.searchQuery.trim() !== '') {
-        state.filterOnlySelected = false;
-        state.searchQuery = '';
-        document.getElementById('search-input').value = '';
-        document.getElementById('clear-search-btn').classList.add('hidden');
-        renderAll();
-      }
-      requestAnimationFrame(() => {
-        const cardEl = document.getElementById(`can-card-${cid}`);
-        if (cardEl) {
-          cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          cardEl.classList.remove('animate-can-pop');
-          void cardEl.offsetWidth;
-          cardEl.classList.add('animate-can-pop');
-        }
-      });
-    }
-
-    function handleOpenConfirmModal() {
-      if (!state.realLineProfile || state.submittedBallot) return;
-      const picks = getCurrentPicks();
-      if (state.phase !== 'VOTING_OPEN' || picks.length !== 5) return;
-
-      const selectedSingers = picks.map(id => state.candidates.find(c => c.id === id)).filter(Boolean);
-      if (selectedSingers.length !== 5) {
-        showToast('選票清單有變動，請重新確認 5 位選手', 'warn');
-        return;
       }
 
-      document.getElementById('modal-picks-list').innerHTML = selectedSingers.map(s => `
-        <div class="px-3 py-2 rounded-xl bg-red-950/55 border border-red-800/50 flex items-center justify-between gap-2">
-          <div class="min-w-0 leading-snug break-words">
-            <span class="text-[11px] font-mono text-red-300 mr-1">#${escapeHtml(s.num)}</span>
-            <span class="text-xs font-bold text-white">${escapeHtml(s.name)}</span>
-          </div>
-          <span class="shrink-0 text-[11px] font-bold text-red-200">1 票</span>
-        </div>
-      `).join('');
+      function renderVoterBar() {
+        if (!state.lineProfile) return;
+        renderAvatarInto(el["voter-avatar"], state.lineProfile);
+        el["voter-name"].textContent = `Hi，${state.lineProfile.displayName}`;
 
-      const modal = document.getElementById('confirm-submit-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeConfirmModal() {
-      if (state.isSubmitting) return;
-      const modal = document.getElementById('confirm-submit-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function executeFinalVoteSubmit() {
-      if (state.isSubmitting || !state.realLineProfile || state.submittedBallot) return;
-      if (!db || !state.firebaseConnected) {
-        showToast('⚠️ 目前網路連線不穩，請稍候再按送出', 'warn');
-        return;
-      }
-      if (state.phase !== 'VOTING_OPEN') {
-        showToast('投票尚未開放或已截止', 'warn');
-        closeConfirmModal();
-        return;
-      }
-
-      const picks = getCurrentPicks();
-      if (picks.length !== 5) return;
-
-      // Sort strictly ascending so v1 < v2 < v3 < v4 < v5 passes Firebase rules
-      const sortedPicks = [...picks].sort();
-      const uid = state.realLineProfile.uid;
-
-      state.isSubmitting = true;
-      const confirmBtn = document.getElementById('modal-confirm-btn');
-      const cancelBtn = document.getElementById('modal-cancel-btn');
-      if (confirmBtn) {
-        confirmBtn.disabled = true;
-        confirmBtn.innerHTML = `<span class="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></span><span>送出中...</span>`;
-      }
-      if (cancelBtn) cancelBtn.disabled = true;
-
-      const updates = {};
-      updates[`votes/${uid}`] = {
-        voterName: state.realLineProfile.displayName,
-        picks: {
-          v1: sortedPicks[0],
-          v2: sortedPicks[1],
-          v3: sortedPicks[2],
-          v4: sortedPicks[3],
-          v5: sortedPicks[4]
-        },
-        timestamp: firebase.database.ServerValue.TIMESTAMP
-      };
-      sortedPicks.forEach(cid => {
-        updates[`candidates/${cid}/votes`] = firebase.database.ServerValue.increment(1);
-      });
-
-      db.ref().update(updates).then(() => {
-        state.isSubmitting = false;
-        if (confirmBtn) {
-          confirmBtn.disabled = false;
-          confirmBtn.innerHTML = `<i class="fa-solid fa-check"></i><span>確認送出</span>`;
-        }
-        if (cancelBtn) cancelBtn.disabled = false;
-        closeConfirmModal();
-        SoundEngine.playSubmitEruption();
-        showToast('🎉 投票成功！感謝您的參與', 'gold');
-      }).catch((err) => {
-        console.error('Vote submit error:', err);
-        state.isSubmitting = false;
-        if (confirmBtn) {
-          confirmBtn.disabled = false;
-          confirmBtn.innerHTML = `<i class="fa-solid fa-check"></i><span>確認送出</span>`;
-        }
-        if (cancelBtn) cancelBtn.disabled = false;
-        showToast('⚠️ 送出失敗：您可能已投過票，或投票時間已截止', 'warn');
-      });
-    }
-
-    /* ---------------- 6. RENDERING ---------------- */
-    function renderCanCardHTML(c, isSelected, isOnStage) {
-      let canBodyClass = 'can-body-unselected';
-      if (isSelected) canBodyClass = 'can-body-red';
-      else if (isOnStage) canBodyClass = 'can-body-onstage';
-
-      let cardClass = 'border-red-950/75 bg-[#1a0808]/85 hover:border-red-700/60';
-      if (isOnStage) cardClass = 'border-2 border-cola-gold bg-amber-950/40 can-on-stage-glow z-10';
-      else if (isSelected) cardClass = 'border-cola-red ring-2 ring-cola-red/50 bg-red-950/35 shadow-lg shadow-red-900/30';
-
-      const bubblesHTML = (isSelected || isOnStage) ? `
-        <span class="card-bubble w-1.5 h-1.5 ${isOnStage && !isSelected ? 'bg-amber-200/85' : 'bg-red-100/75'}" style="left:22%;animation-delay:0s;"></span>
-        <span class="card-bubble w-2 h-2 ${isOnStage ? 'bg-yellow-100/80' : 'bg-white/60'}" style="left:68%;animation-delay:0.9s;"></span>
-      ` : '';
-
-      return `
-        <button
-          type="button"
-          id="can-card-${escapeHtml(c.id)}"
-          onclick="handleContestantCanClick('${escapeHtml(c.id)}')"
-          class="relative w-full h-full rounded-2xl p-1.5 pt-2.5 border ${cardClass} transition-all duration-150 flex flex-col items-center justify-center cursor-pointer select-none active:scale-95 overflow-hidden text-center"
-        >
-          ${bubblesHTML}
-          ${isOnStage ? `
-            <span class="absolute top-1 left-1 z-20 px-1.5 py-0.5 rounded-full bg-cola-gold text-stone-950 flex items-center gap-0.5 shadow text-[9px] font-black leading-none animate-mic-live">
-              <i class="fa-solid fa-microphone-lines text-[8px]"></i>
-              <span>演唱中</span>
-            </span>
-          ` : ''}
-          ${isSelected ? `
-            <span class="absolute top-1 right-1 z-20 w-5 h-5 rounded-full bg-white text-cola-red flex items-center justify-center shadow text-[10px]">
-              <i class="fa-solid fa-check"></i>
-            </span>
-          ` : ''}
-          <div class="w-full max-w-[96px] mx-auto flex flex-col items-center flex-1 relative z-10 ${isOnStage ? 'mt-3' : ''}">
-            <div class="w-3/4 h-1 rounded-t-full can-rim-silver border-b border-black/30 shrink-0"></div>
-            <div class="w-11/12 h-1 ${canBodyClass} rounded-t-sm shrink-0"></div>
-            <div class="w-full flex-1 rounded ${canBodyClass} px-1.5 py-2 flex flex-col items-center justify-center relative overflow-hidden border-y border-white/15 min-h-[76px]">
-              <svg viewBox="0 0 100 24" class="absolute inset-x-0 top-0.5 w-full h-3.5 opacity-20 pointer-events-none" preserveAspectRatio="none">
-                <path d="M0,16 C30,2 65,28 100,8 L100,20 C65,34 30,8 0,22 Z" fill="#ffffff"/>
-              </svg>
-              <span class="text-[9px] font-mono font-bold text-white/85 leading-none mb-1 relative z-10">#${escapeHtml(c.num)}</span>
-              <div class="relative z-10 w-full flex flex-col items-center justify-center">
-                ${renderCanLabelHTML(c.name, isOnStage, isSelected)}
-              </div>
-            </div>
-            <div class="w-11/12 h-1 ${canBodyClass} rounded-b-sm shrink-0"></div>
-            <div class="w-3/4 h-1 rounded-b-full can-rim-silver shrink-0"></div>
-          </div>
-        </button>
-      `;
-    }
-
-    function renderAll() {
-      // Top phase pill
-      const pill = document.getElementById('nav-phase-pill');
-      if (state.phase === 'PRE_SELECT') {
-        pill.textContent = '🧊 預選中';
-        pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0';
-      } else if (state.phase === 'VOTING_OPEN') {
-        pill.textContent = '🔥 開放投票';
-        pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/30 text-amber-300 border border-amber-400/50 animate-pulse shrink-0';
-      } else {
-        pill.textContent = '🏆 已截止';
-        pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-cola-gold text-stone-950 shrink-0';
-      }
-
-      const gateEl = document.getElementById('line-auth-gate');
-      const identityEl = document.getElementById('identity-strip');
-      const bannerEl = document.getElementById('stage-banner');
-      const receiptEl = document.getElementById('voted-receipt');
-      const vendingEl = document.getElementById('vending-area');
-      const coolerEl = document.getElementById('bottom-cooler-bar');
-
-      // 1. Strict LINE Login Gate
-      if (!state.realLineProfile) {
-        gateEl.classList.remove('hidden');
-        identityEl.classList.add('hidden');
-        identityEl.classList.remove('flex');
-        bannerEl.classList.add('hidden');
-        receiptEl.classList.add('hidden');
-        vendingEl.classList.add('hidden');
-        coolerEl.classList.add('hidden');
-
-        if (state.lineAuthStatus === 'loading') {
-          gateEl.innerHTML = `
-            <div class="rounded-3xl bg-gradient-to-b from-[#13261a] to-[#120707] border-2 border-[#06C755]/50 p-7 text-center shadow-2xl space-y-4">
-              <div class="w-16 h-16 mx-auto rounded-2xl bg-[#06C755]/20 border border-[#06C755]/60 flex items-center justify-center text-[#4ade80] text-3xl">
-                <i class="fa-brands fa-line animate-pulse"></i>
-              </div>
-              <div>
-                <h3 class="text-lg font-black text-white">正在驗證您的 LINE 帳號...</h3>
-                <p class="text-xs text-emerald-200/80 mt-1">請稍候，驗證完成後即可領取 5 罐人氣可樂！</p>
-              </div>
-              <div class="flex justify-center pt-1">
-                <span class="w-6 h-6 rounded-full border-2 border-[#06C755] border-t-transparent animate-spin"></span>
-              </div>
-            </div>
-          `;
+        if (state.phase === "OPEN") {
+          el["status-sub"].textContent = state.selectedIds.length === CLOUD_CONFIG.requiredVotes
+            ? "已選滿 5 位，請按下方送出"
+            : `請選滿 ${CLOUD_CONFIG.requiredVotes} 位不同組別送出`;
         } else {
-          const errorBox = state.lineAuthError
-            ? `<div class="text-xs text-amber-200 bg-amber-950/60 border border-amber-400/50 rounded-xl p-2.5">${escapeHtml(state.lineAuthError)}</div>`
-            : '';
-          gateEl.innerHTML = `
-            <div class="rounded-3xl bg-gradient-to-b from-[#13261a] via-[#17120e] to-[#190808] border-2 border-[#06C755]/70 p-6 text-center shadow-2xl space-y-4">
-              <div class="w-16 h-16 mx-auto rounded-2xl bg-[#06C755] text-white flex items-center justify-center text-3xl shadow-lg shadow-[#06C755]/30 border-2 border-white/80">
-                <i class="fa-brands fa-line"></i>
-              </div>
-              <div>
-                <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold mb-1.5">最佳人氣獎・身分驗證</span>
-                <h3 class="text-xl font-black text-white">登入 LINE 領取 5 票</h3>
-                <p class="text-xs text-red-100/75 mt-1.5 leading-relaxed">
-                  每位觀眾以 LINE 帳號限領 <strong>5 罐人氣可樂</strong>，須投給 <strong>5 位不同選手</strong>，送出後無法修改。
-                </p>
-              </div>
-              ${errorBox}
-              <button type="button" onclick="triggerLineLogin()" class="w-full py-3.5 px-4 rounded-2xl bg-[#06C755] hover:bg-emerald-500 active:scale-[0.98] text-stone-950 font-black text-sm shadow-lg shadow-[#06C755]/30 transition flex items-center justify-center gap-2">
-                <i class="fa-brands fa-line text-lg"></i>
-                <span>以 LINE 帳號登入領取 5 票</span>
+          el["status-sub"].textContent = "目前可先預選，開放後立即送出";
+        }
+
+        const count = state.selectedIds.length;
+        el["btn-filter-selected"].textContent = state.filterSelectedOnly
+          ? `顯示全部 (${count}/5)`
+          : `已選 ${count}/5`;
+        el["btn-filter-selected"].classList.toggle("active", state.filterSelectedOnly);
+      }
+
+      function renderCanGrid() {
+        const grid = el["can-grid"];
+        if (!state.candidatesLoaded && state.candidates.length === 0) {
+          grid.innerHTML = `<div class="empty-box">正在同步參賽名單，請稍候…</div>`;
+          return;
+        }
+        if (state.candidates.length === 0) {
+          grid.innerHTML = `<div class="empty-box">目前尚未發布參賽選手名單</div>`;
+          return;
+        }
+
+        const visibleList = state.filterSelectedOnly
+          ? state.candidates.filter((c) => state.selectedIds.includes(c.id))
+          : state.candidates;
+
+        if (visibleList.length === 0) {
+          grid.innerHTML = `<div class="empty-box">目前尚未挑選選手，點一下可樂罐即可加入！</div>`;
+          return;
+        }
+
+        const html = visibleList.map((c) => {
+          const isSelected = state.selectedIds.includes(c.id);
+          const isOnStage = state.onStageId === c.id;
+          const variant = isOnStage && !isSelected ? "gold" : isSelected ? "red" : "silver";
+          const cardClasses = [
+            "can-card",
+            isSelected ? "is-selected" : "",
+            isOnStage ? "is-onstage" : ""
+          ].filter(Boolean).join(" ");
+
+          return `
+            <button type="button" class="${cardClasses}" data-id="${escapeHtml(c.id)}" aria-pressed="${isSelected ? "true" : "false"}">
+              ${isOnStage ? `<span class="badge-onstage">🎤 演唱中</span>` : ""}
+              ${isSelected ? `<span class="badge-selected" aria-label="已選取">✓</span>` : ""}
+              <div class="can-stage">${buildSodaCanSvg(c.num, variant)}</div>
+              <div class="can-shelf-line" aria-hidden="true"></div>
+              <div class="card-nameplate">${renderNameplateHtml(c.name)}</div>
+            </button>
+          `;
+        }).join("");
+
+        grid.innerHTML = html;
+      }
+
+      function renderCooler() {
+        const slotsEl = el["cooler-slots"];
+        let slotsHtml = "";
+
+        for (let i = 0; i < CLOUD_CONFIG.requiredVotes; i++) {
+          const id = state.selectedIds[i];
+          const c = id ? state.candidateMap[id] : null;
+          if (c) {
+            const info = parseNameDisplay(c.name);
+            slotsHtml += `
+              <button type="button" class="cooler-slot filled" data-remove-id="${escapeHtml(c.id)}" aria-label="取消選擇 ${escapeHtml(info.shortName)}">
+                <span class="cooler-slot-x" aria-hidden="true">×</span>
+                <span class="cooler-slot-num">#${escapeHtml(c.num)}</span>
+                <span class="cooler-slot-name">${escapeHtml(info.shortName)}</span>
               </button>
-              <div class="text-[11px] text-emerald-200/65 leading-relaxed">
-                僅讀取暱稱與識別碼以防重複投票，不會貼文或發訊息。若外部瀏覽器無法登入，請改用 <strong>LINE 內建掃碼器</strong>重新掃描 QR 碼。
-              </div>
+            `;
+          } else {
+            slotsHtml += `<div class="cooler-slot">第 ${i + 1} 票</div>`;
+          }
+        }
+        slotsEl.innerHTML = slotsHtml;
+
+        const btn = el["btn-submit"];
+        const count = state.selectedIds.length;
+        const need = CLOUD_CONFIG.requiredVotes - count;
+        btn.classList.remove("is-prepare", "is-ready");
+
+        if (state.isSubmitting) {
+          btn.disabled = true;
+          btn.textContent = "送出中，請稍候…";
+        } else if (state.phase === "PREPARE") {
+          btn.disabled = true;
+          btn.classList.add("is-prepare");
+          btn.textContent = count >= CLOUD_CONFIG.requiredVotes
+            ? "已選滿 5 位・等待開放投票"
+            : `預選冰鎮中（${count}/5）`;
+        } else if (state.phase === "OPEN") {
+          if (count < CLOUD_CONFIG.requiredVotes) {
+            btn.disabled = true;
+            btn.textContent = `再選 ${need} 位即可送出`;
+          } else {
+            btn.disabled = false;
+            btn.classList.add("is-ready");
+            btn.textContent = "確認送出 5 票！";
+          }
+        } else {
+          btn.disabled = true;
+          btn.textContent = "投票已截止";
+        }
+      }
+
+      function renderReceipt() {
+        const receipt = state.receipt;
+        if (!receipt) return;
+
+        renderAvatarInto(el["receipt-avatar"], state.lineProfile);
+        el["receipt-name"].textContent = receipt.displayName || (state.lineProfile && state.lineProfile.displayName) || "LINE 觀眾";
+        el["receipt-time"].textContent = `送出時間：${formatTaiwanTime(receipt.createdAt || receipt.timestamp)}`;
+
+        const pickedIds = extractReceiptIds(receipt);
+        if (pickedIds.length === 0) {
+          el["receipt-list"].innerHTML = `<div class="empty-box">已完成投票（系統已保存您的紀錄）</div>`;
+          return;
+        }
+
+        el["receipt-list"].innerHTML = pickedIds.map((id) => {
+          const c = state.candidateMap[id];
+          const numText = c ? `#${c.num}` : "選手";
+          const nameText = c ? c.name : id;
+          return `
+            <div class="receipt-item">
+              <span class="receipt-item-num">${escapeHtml(numText)}</span>
+              <span class="receipt-item-name">${escapeHtml(nameText)}</span>
+              <span class="receipt-item-vote">1 票</span>
             </div>
           `;
+        }).join("");
+      }
+
+      function renderLoginScreen() {
+        if (!el["login-can-art"].innerHTML) {
+          el["login-can-art"].innerHTML = buildSodaCanSvg("05", "red");
         }
-        return;
+        const errBox = el["login-error"];
+        const retryBtn = el["btn-login-retry"];
+        const loginBtn = el["btn-line-login"];
+
+        if (state.liffError) {
+          errBox.textContent = state.liffError;
+          errBox.classList.remove("hidden");
+          retryBtn.classList.remove("hidden");
+          loginBtn.disabled = typeof liff === "undefined";
+        } else {
+          errBox.classList.add("hidden");
+          retryBtn.classList.add("hidden");
+          loginBtn.disabled = false;
+        }
       }
 
-      // 2. Logged in: Show Identity Strip & Stage Banner
-      gateEl.classList.add('hidden');
-      identityEl.classList.remove('hidden');
-      identityEl.classList.add('flex');
-      bannerEl.classList.remove('hidden');
+      function renderAll() {
+        renderHeaderMeta();
 
-      const profile = state.realLineProfile;
-      const avatarEl = document.getElementById('line-user-avatar');
-      avatarEl.innerHTML = '';
-      if (profile.pictureUrl) {
-        const img = document.createElement('img');
-        img.src = profile.pictureUrl;
-        img.alt = profile.displayName;
-        img.className = 'w-full h-full object-cover';
-        img.onerror = () => { avatarEl.textContent = profile.short; };
-        avatarEl.appendChild(img);
-      } else {
-        avatarEl.textContent = profile.short;
+        // 切換主畫面
+        const views = ["view-loading", "view-login", "view-voting", "view-closed", "view-receipt"];
+        views.forEach((v) => el[v].classList.add("hidden"));
+        el["cooler-bar"].classList.add("hidden");
+        el["main-content"].classList.remove("with-cooler");
+
+        if (!state.lineProfile) {
+          if (state.liffError || state.liffReady === true) {
+            renderLoginScreen();
+            el["view-login"].classList.remove("hidden");
+          } else {
+            el["view-loading"].classList.remove("hidden");
+          }
+          renderOnStageBar();
+          return;
+        }
+
+        if (!state.voteCheckDone) {
+          el["loading-sub"].textContent = state.voteError || "正在確認您的投票紀錄…";
+          el["view-loading"].classList.remove("hidden");
+          renderOnStageBar();
+          return;
+        }
+
+        if (state.receipt) {
+          renderReceipt();
+          el["view-receipt"].classList.remove("hidden");
+          renderOnStageBar();
+          return;
+        }
+
+        if (state.phase === "CLOSED") {
+          el["view-closed"].classList.remove("hidden");
+          renderOnStageBar();
+          return;
+        }
+
+        // 進入投票選單
+        el["view-voting"].classList.remove("hidden");
+        el["cooler-bar"].classList.remove("hidden");
+        el["main-content"].classList.add("with-cooler");
+
+        renderVoterBar();
+        renderCountdown();
+        renderOnStageBar();
+        renderCanGrid();
+        renderCooler();
       }
-      document.getElementById('line-user-name').textContent = profile.displayName;
-      document.getElementById('line-user-status-text').textContent = state.submittedBallot
-        ? '✅ 已完成投票 • 感謝您的參與'
-        : '✅ 已驗證 LINE 帳號 • 每人 5 票（同分均權）';
 
-      if (state.phase === 'PRE_SELECT') {
-        bannerEl.className = 'rounded-xl px-3 py-2 mb-2.5 border bg-sky-950/40 border-sky-400/35 text-xs text-sky-200 flex items-center gap-2';
-        bannerEl.innerHTML = `<i class="fa-solid fa-snowflake text-sky-300 shrink-0"></i><span><strong>預選階段：</strong>可先挑選 5 位選手暫存，待主持人開放後再送出。</span>`;
-      } else if (state.phase === 'VOTING_OPEN') {
-        bannerEl.className = 'rounded-xl px-3 py-2 mb-2.5 border bg-red-950/50 border-red-500/45 text-xs text-red-100 flex items-center gap-2';
-        bannerEl.innerHTML = `<i class="fa-solid fa-fire text-cola-red shrink-0"></i><span><strong>開放投票中：</strong>請選滿 <strong>5 位不同選手</strong>後按底部送出。</span>`;
-      } else {
-        bannerEl.className = 'rounded-xl px-3 py-2 mb-2.5 border bg-amber-950/45 border-amber-400/45 text-xs text-amber-200 flex items-center gap-2';
-        bannerEl.innerHTML = `<i class="fa-solid fa-trophy text-cola-gold shrink-0"></i><span><strong>投票已截止：</strong>請觀看舞台大螢幕揭曉最佳人氣獎！</span>`;
+      /* =========================================================
+       * 8. 使用者互動（選票、篩選、定位、送出）
+       * ========================================================= */
+      function toggleCandidate(candidateId) {
+        if (!candidateId || state.receipt || state.isSubmitting) return;
+        if (state.phase === "CLOSED") {
+          showToast("投票已截止");
+          return;
+        }
+        if (!state.candidateMap[candidateId]) return;
+
+        const idx = state.selectedIds.indexOf(candidateId);
+        if (idx >= 0) {
+          state.selectedIds.splice(idx, 1);
+          playTone("remove");
+          if (state.selectedIds.length === 0) {
+            state.filterSelectedOnly = false;
+          }
+        } else {
+          if (state.selectedIds.length >= CLOUD_CONFIG.requiredVotes) {
+            showToast("已選滿 5 位囉！請先點一下已選罐子取消再換人");
+            if (navigator.vibrate) navigator.vibrate(40);
+            return;
+          }
+          state.selectedIds.push(candidateId);
+          playTone("select");
+          if (navigator.vibrate) navigator.vibrate(18);
+        }
+
+        saveCoolerToStorage();
+        renderVoterBar();
+        renderOnStageBar();
+        renderCanGrid();
+        renderCooler();
       }
 
-      // 3. Receipt View (Already Voted)
-      if (state.submittedBallot) {
-        receiptEl.classList.remove('hidden');
-        vendingEl.classList.add('hidden');
-        coolerEl.classList.add('hidden');
+      function locateOnStageCandidate() {
+        const targetId = state.onStageId;
+        if (!targetId || !state.candidateMap[targetId]) return;
 
-        const votedSingers = normalizePicksArray(state.submittedBallot.picks)
-          .map(id => state.candidates.find(c => c.id === id))
+        if (state.filterSelectedOnly) {
+          state.filterSelectedOnly = false;
+          renderVoterBar();
+          renderCanGrid();
+        }
+
+        const cards = Array.from(el["can-grid"].children);
+        const targetCard = cards.find((node) => node.dataset && node.dataset.id === targetId);
+        if (!targetCard) return;
+
+        targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        targetCard.classList.remove("is-flashing");
+        void targetCard.offsetWidth;
+        targetCard.classList.add("is-flashing");
+        setTimeout(() => targetCard.classList.remove("is-flashing"), 1900);
+      }
+
+      function openConfirmModal() {
+        if (state.phase !== "OPEN") {
+          showToast("目前尚未開放正式投票");
+          return;
+        }
+        if (state.selectedIds.length !== CLOUD_CONFIG.requiredVotes) {
+          showToast(`請選滿 ${CLOUD_CONFIG.requiredVotes} 位不同組別`);
+          return;
+        }
+        if (!state.lineProfile || !state.lineProfile.uid) {
+          showToast("請先完成 LINE 登入");
+          return;
+        }
+
+        const ordered = state.selectedIds
+          .map((id) => state.candidateMap[id])
           .filter(Boolean);
-        const tsStr = new Date(state.submittedBallot.timestamp || Date.now()).toLocaleTimeString('zh-TW', {
-          hour: '2-digit', minute: '2-digit', second: '2-digit'
+
+        if (ordered.length !== CLOUD_CONFIG.requiredVotes) {
+          showToast("有選手名單異動，請重新確認 5 位選手");
+          pruneSelectedIds();
+          renderAll();
+          return;
+        }
+
+        el["confirm-list"].innerHTML = ordered.map((c) => `
+          <div class="receipt-item">
+            <span class="receipt-item-num">#${escapeHtml(c.num)}</span>
+            <span class="receipt-item-name">${escapeHtml(c.name)}</span>
+            <span class="receipt-item-vote">1 票</span>
+          </div>
+        `).join("");
+
+        el["confirm-modal"].classList.remove("hidden");
+      }
+
+      function closeConfirmModal() {
+        if (state.isSubmitting) return;
+        el["confirm-modal"].classList.add("hidden");
+      }
+
+      async function executeFinalVoteSubmit() {
+        if (state.isSubmitting) return;
+
+        if (!state.db) {
+          showToast("資料庫尚未連線，請稍後再試");
+          return;
+        }
+        if (state.phase !== "OPEN") {
+          closeConfirmModal();
+          showToast("目前非開放投票時間");
+          return;
+        }
+        if (!state.lineProfile || !state.lineProfile.uid) {
+          closeConfirmModal();
+          showToast("請先完成 LINE 登入");
+          return;
+        }
+
+        const uniqueIds = [...new Set(state.selectedIds)].filter((id) => Boolean(state.candidateMap[id]));
+        if (uniqueIds.length !== CLOUD_CONFIG.requiredVotes) {
+          closeConfirmModal();
+          showToast(`須選滿 ${CLOUD_CONFIG.requiredVotes} 位不同組別才能送出`);
+          return;
+        }
+
+        // 依字典序排序，符合 Firebase 防灌票規則 v1 至 v5 遞增檢查
+        const sortedIds = uniqueIds.slice().sort();
+        const uid = state.lineProfile.uid;
+        const votePayload = {
+          uid: uid,
+          displayName: state.lineProfile.displayName || "LINE觀眾",
+          pictureUrl: state.lineProfile.pictureUrl || "",
+          picks: sortedIds,
+          v1: sortedIds[0],
+          v2: sortedIds[1],
+          v3: sortedIds[2],
+          v4: sortedIds[3],
+          v5: sortedIds[4],
+          createdAt: firebase.database.ServerValue.TIMESTAMP
+        };
+
+        state.isSubmitting = true;
+        el["btn-confirm-submit"].disabled = true;
+        el["btn-cancel-modal"].disabled = true;
+        el["btn-confirm-submit"].textContent = "送出中…";
+        renderCooler();
+
+        try {
+          const txResult = await state.db.ref(`votes/${uid}`).transaction((current) => {
+            if (current !== null) return undefined; // 已有投票紀錄則中止，防止重複投票
+            return votePayload;
+          });
+
+          if (!txResult.committed) {
+            const existing = txResult.snapshot ? txResult.snapshot.val() : null;
+            if (existing) {
+              state.receipt = existing;
+              clearCoolerStorage();
+              state.selectedIds = [];
+              state.isSubmitting = false;
+              el["confirm-modal"].classList.add("hidden");
+              renderAll();
+              showToast("此 LINE 帳號已完成投票囉！");
+              return;
+            }
+            throw new Error("交易未寫入，請重新嘗試");
+          }
+
+          const savedRecord = (txResult.snapshot && txResult.snapshot.val()) || {
+            displayName: votePayload.displayName,
+            pictureUrl: votePayload.pictureUrl,
+            picks: sortedIds,
+            v1: sortedIds[0],
+            v2: sortedIds[1],
+            v3: sortedIds[2],
+            v4: sortedIds[3],
+            v5: sortedIds[4],
+            createdAt: Date.now()
+          };
+
+          // 背景累加各選手票數（即使個別節點權限受限，選票仍已安全寫入 /votes/{uid}）
+          const incrementTasks = sortedIds.map((cid) =>
+            state.db.ref(`candidates/${cid}/votes`).transaction((cur) => {
+              const base = (typeof cur === "number" && Number.isFinite(cur)) ? cur : 0;
+              return base + 1;
+            })
+          );
+          Promise.allSettled(incrementTasks).then((results) => {
+            results.forEach((r, idx) => {
+              if (r.status === "rejected") {
+                console.warn(`票數累加未完成 (${sortedIds[idx]}):`, r.reason);
+              }
+            });
+          });
+
+          state.receipt = savedRecord;
+          state.selectedIds = [];
+          clearCoolerStorage();
+          state.isSubmitting = false;
+          el["btn-confirm-submit"].disabled = false;
+          el["btn-cancel-modal"].disabled = false;
+          el["btn-confirm-submit"].textContent = "確定送出！";
+          el["confirm-modal"].classList.add("hidden");
+
+          playTone("success");
+          launchConfetti();
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          showToast("投票成功！感謝您的應援");
+        } catch (err) {
+          console.error("送出投票失敗:", err);
+          state.isSubmitting = false;
+          el["btn-confirm-submit"].disabled = false;
+          el["btn-cancel-modal"].disabled = false;
+          el["btn-confirm-submit"].textContent = "確定送出！";
+          renderCooler();
+
+          const code = err && err.code ? String(err.code) : "";
+          if (code.includes("PERMISSION_DENIED")) {
+            showToast("送出未成功：可能已投票或投票規則限制中");
+          } else {
+            showToast("網路不穩導致送出失敗，請再按一次確定送出");
+          }
+        }
+      }
+
+      /* =========================================================
+       * 9. 並行初始化 Firebase 與 LINE LIFF
+       * ========================================================= */
+      function listenMyVote(uid) {
+        if (!state.db || !uid) return;
+        clearTimeout(state.voteTimeoutTimer);
+        state.voteTimeoutTimer = setTimeout(() => {
+          if (!state.voteCheckDone) {
+            state.voteError = "連線逾時，請確認網路後重新整理頁面";
+            renderAll();
+          }
+        }, 7000);
+
+        state.db.ref(`votes/${uid}`).on(
+          "value",
+          (snapshot) => {
+            clearTimeout(state.voteTimeoutTimer);
+            const val = snapshot.val();
+            state.voteError = "";
+            state.voteCheckDone = true;
+            if (val && typeof val === "object") {
+              state.receipt = val;
+              state.selectedIds = [];
+              clearCoolerStorage();
+            } else {
+              state.receipt = null;
+            }
+            renderAll();
+          },
+          (err) => {
+            clearTimeout(state.voteTimeoutTimer);
+            console.error("讀取本人選票失敗:", err);
+            state.voteError = "無法讀取投票紀錄，請重新整理再試";
+            renderAll();
+          }
+        );
+      }
+
+      function initFirebase() {
+        if (typeof firebase === "undefined") {
+          state.firebaseConnected = false;
+          renderHeaderMeta();
+          showToast("資料庫連線元件載入失敗，請檢查網路");
+          return;
+        }
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp({ databaseURL: CLOUD_CONFIG.databaseURL });
+          }
+          state.db = firebase.database();
+
+          state.db.ref(".info/connected").on("value", (snap) => {
+            state.firebaseConnected = snap.val() === true;
+            renderHeaderMeta();
+          });
+
+          state.db.ref("config").on(
+            "value",
+            (snap) => {
+              const cfg = snap.val() || {};
+              state.phase = normalizePhase(cfg.phase);
+              state.onStageId = cfg.onStageId ? String(cfg.onStageId).trim() : "";
+              const rawEnd = Number(cfg.countdownEnd || cfg.endTime || cfg.votingEndAt || 0);
+              state.countdownEnd = Number.isFinite(rawEnd) ? rawEnd : 0;
+              renderAll();
+            },
+            (err) => {
+              console.error("監聽活動狀態失敗:", err);
+            }
+          );
+
+          state.db.ref("candidates").on(
+            "value",
+            (snap) => {
+              const list = normalizeCandidates(snap.val());
+              const map = {};
+              list.forEach((c) => { map[c.id] = c; });
+              state.candidates = list;
+              state.candidateMap = map;
+              state.candidatesLoaded = true;
+              pruneSelectedIds();
+              renderAll();
+            },
+            (err) => {
+              console.error("監聽參賽名單失敗:", err);
+              state.candidatesLoaded = true;
+              renderAll();
+            }
+          );
+
+          if (state.lineProfile && state.lineProfile.uid) {
+            listenMyVote(state.lineProfile.uid);
+          }
+        } catch (err) {
+          console.error("Firebase 初始化錯誤:", err);
+          state.firebaseConnected = false;
+          renderHeaderMeta();
+        }
+      }
+
+      async function initLiff() {
+        if (typeof liff === "undefined") {
+          state.liffReady = true;
+          state.liffError = "無法載入 LINE 登入元件，請確認網路連線後重新整理。";
+          renderAll();
+          return;
+        }
+        try {
+          await liff.init({ liffId: CLOUD_CONFIG.liffId });
+          state.liffReady = true;
+
+          if (!liff.isLoggedIn()) {
+            state.lineProfile = null;
+            renderAll();
+            return;
+          }
+
+          let profile;
+          try {
+            profile = await liff.getProfile();
+          } catch (profileErr) {
+            console.warn("取得 LINE 資料失敗，引導重新登入:", profileErr);
+            state.lineProfile = null;
+            state.liffError = "LINE 登入工作階段已過期，請重新點擊綠色按鈕登入。";
+            try { liff.logout(); } catch (e) {}
+            renderAll();
+            return;
+          }
+
+          state.lineProfile = {
+            uid: String(profile.userId || "").trim(),
+            displayName: String(profile.displayName || "LINE觀眾").trim(),
+            pictureUrl: sanitizeHttpUrl(profile.pictureUrl)
+          };
+
+          if (!state.lineProfile.uid) {
+            state.lineProfile = null;
+            state.liffError = "未能取得有效的 LINE 帳號識別碼，請重新登入。";
+            renderAll();
+            return;
+          }
+
+          loadCoolerFromStorage();
+          pruneSelectedIds();
+          if (state.db) {
+            listenMyVote(state.lineProfile.uid);
+          }
+          renderAll();
+        } catch (err) {
+          console.error("LIFF 初始化失敗:", err);
+          state.liffReady = true;
+          state.liffError = "LINE 驗證初始化失敗（請確認頻道已設為 Published 並從 LINE 內開啟連結）。";
+          renderAll();
+        }
+      }
+
+      function handleLineLoginClick() {
+        if (typeof liff === "undefined") {
+          showToast("LINE 元件尚未載入，請重新整理頁面");
+          return;
+        }
+        el["btn-line-login"].disabled = true;
+        try {
+          liff.login({ redirectUri: window.location.href });
+        } catch (err) {
+          el["btn-line-login"].disabled = false;
+          state.liffError = "無法啟動 LINE 登入，請改用手機 LINE App 內直接掃碼開啟。";
+          renderLoginScreen();
+        }
+      }
+
+      /* =========================================================
+       * 10. 事件綁定（全數使用事件委派，避免引號異常）
+       * ========================================================= */
+      function bindEvents() {
+        el["btn-sound"].addEventListener("click", toggleSound);
+        el["btn-line-login"].addEventListener("click", handleLineLoginClick);
+        el["btn-login-retry"].addEventListener("click", () => window.location.reload());
+
+        el["btn-onstage-pick"].addEventListener("click", () => {
+          if (state.onStageId) toggleCandidate(state.onStageId);
+        });
+        el["btn-onstage-locate"].addEventListener("click", locateOnStageCandidate);
+
+        el["btn-filter-selected"].addEventListener("click", () => {
+          if (!state.filterSelectedOnly && state.selectedIds.length === 0) {
+            showToast("還沒選擇選手喔，點一下可樂罐就能加入！");
+            return;
+          }
+          state.filterSelectedOnly = !state.filterSelectedOnly;
+          renderVoterBar();
+          renderCanGrid();
+          window.scrollTo({ top: 0, behavior: "smooth" });
         });
 
-        receiptEl.innerHTML = `
-          <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/20 border-2 border-[#06C755] flex items-center justify-center text-[#4ade80] text-2xl mb-3 shadow-lg shadow-emerald-500/20">
-            <i class="fa-solid fa-check"></i>
-          </div>
-          <h3 class="text-lg font-black text-white">投票完成！感謝您的參與</h3>
-          <p class="text-xs text-red-200/75 mt-1 mb-4">您的 5 票已鎖定並同步計入人氣榜（${escapeHtml(tsStr)}）</p>
-          <div class="space-y-1.5 text-left mb-4">
-            ${votedSingers.map((s, idx) => `
-              <div class="px-3 py-2 rounded-xl bg-red-950/55 border border-red-800/50 flex items-center justify-between gap-2">
-                <div class="min-w-0 leading-snug break-words">
-                  <span class="text-[11px] font-mono text-amber-300 mr-1">${idx + 1}.</span>
-                  <span class="text-[11px] font-mono text-red-300 mr-1">#${escapeHtml(s.num)}</span>
-                  <span class="text-xs font-bold text-white">${escapeHtml(s.name)}</span>
-                </div>
-                <span class="shrink-0 text-[11px] font-bold text-emerald-300">1 票</span>
-              </div>
-            `).join('')}
-          </div>
-          <div class="text-[11px] text-amber-200/80 bg-amber-950/40 border border-amber-500/30 rounded-xl p-2.5">
-            請留意舞台大螢幕，稍後即將揭曉「最佳人氣獎」得主！
-          </div>
-        `;
-        return;
+        el["can-grid"].addEventListener("click", (evt) => {
+          const card = evt.target.closest("[data-id]");
+          if (card && card.dataset.id) {
+            toggleCandidate(card.dataset.id);
+          }
+        });
+
+        el["cooler-slots"].addEventListener("click", (evt) => {
+          const slot = evt.target.closest("[data-remove-id]");
+          if (slot && slot.dataset.removeId) {
+            toggleCandidate(slot.dataset.removeId);
+          }
+        });
+
+        el["btn-submit"].addEventListener("click", openConfirmModal);
+        el["btn-cancel-modal"].addEventListener("click", closeConfirmModal);
+        el["btn-confirm-submit"].addEventListener("click", executeFinalVoteSubmit);
+
+        el["confirm-modal"].addEventListener("click", (evt) => {
+          if (evt.target === el["confirm-modal"]) closeConfirmModal();
+        });
+
+        document.addEventListener("keydown", (evt) => {
+          if (evt.key === "Escape" && !el["confirm-modal"].classList.contains("hidden")) {
+            closeConfirmModal();
+          }
+        });
       }
 
-      // 4. Vending Grid & Bottom Tray
-      receiptEl.classList.add('hidden');
-      vendingEl.classList.remove('hidden');
-      coolerEl.classList.remove('hidden');
+      /* =========================================================
+       * 11. 啟動入口
+       * ========================================================= */
+      function boot() {
+        cacheElements();
+        initAudioPreference();
+        bindEvents();
+        renderAll();
 
-      const picks = getCurrentPicks();
-      const onStageCandidate = (state.phase !== 'CLOSED' && state.onStageId)
-        ? state.candidates.find(c => c.id === state.onStageId)
-        : null;
+        // Firebase 與 LINE LIFF 並行啟動，互不阻塞
+        initFirebase();
+        initLiff();
+      }
 
-      const spotlightBar = document.getElementById('now-singing-spotlight');
-      if (onStageCandidate) {
-        const isPicked = picks.includes(onStageCandidate.id);
-        spotlightBar.classList.remove('hidden');
-        spotlightBar.innerHTML = `
-          <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-gradient-to-r from-amber-950/95 via-[#432307]/95 to-amber-950/95 border border-cola-gold shadow-[0_0_16px_rgba(251,191,36,0.3)]">
-            <button type="button" onclick="scrollToContestantCan('${escapeHtml(onStageCandidate.id)}')" class="flex items-center gap-2 min-w-0 text-left flex-1">
-              <span class="shrink-0 w-7 h-7 rounded-full bg-cola-gold text-stone-950 flex items-center justify-center text-xs shadow animate-mic-live">
-                <i class="fa-solid fa-microphone-lines"></i>
-              </span>
-              <div class="min-w-0 leading-tight">
-                <div class="flex items-center gap-1">
-                  <span class="text-[10px] font-black text-cola-gold">台上演唱中</span>
-                  <span class="text-[10px] font-mono text-amber-200/90">#${escapeHtml(onStageCandidate.num)}</span>
-                </div>
-                <div class="text-xs font-black text-white line-clamp-2 leading-tight break-words">${escapeHtml(onStageCandidate.name)}</div>
-              </div>
-            </button>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="scrollToContestantCan('${escapeHtml(onStageCandidate.id)}')" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-amber-200 text-xs flex items-center justify-center transition">
-                <i class="fa-solid fa-location-crosshairs"></i>
-              </button>
-              <button type="button" onclick="handleContestantCanClick('${escapeHtml(onStageCandidate.id)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition whitespace-nowrap ${isPicked ? 'bg-cola-red text-white border border-white/60 shadow' : 'bg-cola-gold hover:brightness-110 text-stone-950 shadow'}">
-                ${isPicked ? '✓ 已選' : '+ 選他'}
-              </button>
-            </div>
-          </div>
-        `;
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
       } else {
-        spotlightBar.classList.add('hidden');
-        spotlightBar.innerHTML = '';
+        boot();
       }
-
-      const totalSelected = picks.length;
-      const filterBtn = document.getElementById('filter-selected-btn');
-      document.getElementById('filter-btn-label').textContent = state.filterOnlySelected ? '看全部' : `已選 ${totalSelected}/5`;
-      filterBtn.className = state.filterOnlySelected
-        ? 'shrink-0 px-3 py-2 rounded-xl bg-cola-red text-white font-bold text-xs transition whitespace-nowrap shadow'
-        : 'shrink-0 px-3 py-2 rounded-xl bg-[#200c0c] border border-red-900/50 text-xs font-bold text-red-100 hover:border-red-400 transition whitespace-nowrap';
-
-      const q = state.searchQuery.trim().toLowerCase();
-      const filtered = state.candidates.filter(c => {
-        const isSel = picks.includes(c.id);
-        if (state.filterOnlySelected && !isSel) return false;
-        if (!q) return true;
-        return c.num.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
-      });
-
-      const gridEl = document.getElementById('contestants-grid');
-      if (!state.candidatesLoaded) {
-        document.getElementById('vending-count-label').textContent = '載入中...';
-        gridEl.innerHTML = `<div class="col-span-3 py-14 text-center text-red-200/60 text-xs"><i class="fa-solid fa-spinner animate-spin mr-1.5"></i>正在同步參賽選手名單...</div>`;
-      } else if (filtered.length === 0) {
-        document.getElementById('vending-count-label').textContent = `0 / ${state.candidates.length} 位`;
-        gridEl.innerHTML = `<div class="col-span-3 py-12 text-center text-red-200/50 text-xs">找不到符合的選手</div>`;
-      } else {
-        document.getElementById('vending-count-label').textContent = `${filtered.length} / ${state.candidates.length} 位`;
-        gridEl.innerHTML = filtered.map(c => renderCanCardHTML(c, picks.includes(c.id), Boolean(onStageCandidate && onStageCandidate.id === c.id))).join('');
-      }
-
-      // Slim 5-slot tray
-      document.getElementById('cooler-count-badge').textContent = `${totalSelected} / 5 票`;
-      let slotsHTML = '';
-      for (let i = 0; i < 5; i++) {
-        const cid = picks[i];
-        const c = cid ? state.candidates.find(x => x.id === cid) : null;
-        if (c) {
-          slotsHTML += `
-            <button type="button" onclick="handleContestantCanClick('${escapeHtml(c.id)}')" class="relative rounded-lg px-1 py-1.5 bg-red-900/60 border border-red-400/80 hover:bg-red-800/80 cursor-pointer flex flex-col items-center justify-center min-h-[42px] transition">
-              <span class="text-[9px] font-mono text-red-200/90 leading-none">#${escapeHtml(c.num)}</span>
-              <span class="text-[11px] font-bold text-white truncate w-full text-center leading-tight mt-0.5">${escapeHtml(getShortDisplayName(c.name))}</span>
-            </button>
-          `;
-        } else {
-          slotsHTML += `<div class="rounded-lg bg-white/[0.03] border border-dashed border-red-900/60 flex items-center justify-center min-h-[42px] text-[10px] text-red-200/30 font-mono">${i + 1}</div>`;
-        }
-      }
-      document.getElementById('cooler-slots-container').innerHTML = slotsHTML;
-
-      // Submit Button
-      const submitBtn = document.getElementById('submit-btn');
-      if (state.phase === 'PRE_SELECT') {
-        submitBtn.disabled = true;
-        submitBtn.className = 'w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm bg-stone-800/90 text-sky-300 border border-sky-500/25 cursor-not-allowed flex items-center justify-center gap-2';
-        submitBtn.innerHTML = `<i class="fa-solid fa-lock text-xs"></i><span>已暫存 ${totalSelected}/5（等待開放投票）</span>`;
-      } else if (state.phase === 'CLOSED') {
-        submitBtn.disabled = true;
-        submitBtn.className = 'w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm bg-stone-800/90 text-amber-300/80 border border-amber-500/25 cursor-not-allowed flex items-center justify-center gap-2';
-        submitBtn.innerHTML = `<i class="fa-solid fa-flag-checkered text-xs"></i><span>投票已截止</span>`;
-      } else if (totalSelected < 5) {
-        submitBtn.disabled = true;
-        submitBtn.className = 'w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm bg-[#271010] text-red-200/70 border border-red-900/60 cursor-not-allowed flex items-center justify-center gap-2';
-        submitBtn.innerHTML = `<span>還差 ${5 - totalSelected} 位即可送出</span>`;
-      } else {
-        submitBtn.disabled = false;
-        submitBtn.className = 'w-full py-3 px-4 rounded-xl font-black text-sm bg-cola-red hover:bg-red-500 active:scale-[0.98] text-white shadow-lg shadow-red-600/40 cursor-pointer flex items-center justify-center gap-2 transition';
-        submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane text-xs"></i><span>送出這 5 票</span>`;
-      }
-
-      requestAnimationFrame(syncHeaderHeightVar);
-    }
-
-    /* ---------------- 7. BACKGROUND FIZZ CANVAS ---------------- */
-    function initFizzCanvas() {
-      const canvas = document.getElementById('fizz-bg-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      let width = canvas.width = window.innerWidth;
-      let height = canvas.height = window.innerHeight;
-      window.addEventListener('resize', () => {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
-        syncHeaderHeightVar();
-      });
-      const bubbles = Array.from({ length: 30 }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        r: Math.random() * 3 + 1.2,
-        speed: Math.random() * 0.8 + 0.3,
-        wobble: Math.random() * Math.PI * 2,
-        isGold: Math.random() > 0.62
-      }));
-      function animate() {
-        ctx.clearRect(0, 0, width, height);
-        for (const b of bubbles) {
-          b.y -= b.speed;
-          b.wobble += 0.03;
-          if (b.y < -10) { b.y = height + 10; b.x = Math.random() * width; }
-          ctx.beginPath();
-          ctx.arc(b.x + Math.sin(b.wobble) * 0.6, b.y, b.r, 0, Math.PI * 2);
-          ctx.fillStyle = b.isGold ? 'rgba(251, 191, 36, 0.25)' : 'rgba(248, 113, 113, 0.18)';
-          ctx.fill();
-        }
-        requestAnimationFrame(animate);
-      }
-      animate();
-    }
-
-    /* ---------------- 8. BOOT (PARALLEL LINE + FIREBASE) ---------------- */
-    window.addEventListener('load', () => {
-      loadDrafts();
-      initFizzCanvas();
-      syncHeaderHeightVar();
-      renderAll();
-      // Start both independently so neither blocks the other
-      initFirebase();
-      initLineLiff();
-    });
+    })();
   </script>
 </body>
 </html>
