@@ -1123,6 +1123,47 @@
       75%      { transform: translate(2px, -1px) rotate(1.6deg); }
     }
 
+    /* 開瓶前 3 秒漸進劇烈搖晃（緊張感拉滿） */
+    .arena-slot.is-charging-shake .bottle-figure {
+      animation: chargeShake3s 3s cubic-bezier(0.35, 0, 0.7, 1) forwards;
+    }
+
+    .arena-slot.is-charging-shake .leader-halo {
+      opacity: 1;
+      animation: chargeHaloPulse 0.35s ease-in-out infinite alternate;
+    }
+
+    @keyframes chargeHaloPulse {
+      from { transform: translate(-50%, -50%) scale(0.94); opacity: 0.76; }
+      to   { transform: translate(-50%, -50%) scale(1.24); opacity: 1; }
+    }
+
+    @keyframes chargeShake3s {
+      0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+      6%   { transform: translate(-3px, -1px) rotate(-2.5deg) scale(1.01); }
+      12%  { transform: translate(3px, 1px) rotate(2.5deg) scale(1.01); }
+      18%  { transform: translate(-4px, -1px) rotate(-3.5deg) scale(1.02); }
+      24%  { transform: translate(4px, 0px) rotate(3.5deg) scale(1.02); }
+      30%  { transform: translate(-5px, -2px) rotate(-4.5deg) scale(1.03); }
+      36%  { transform: translate(5px, 1px) rotate(4.5deg) scale(1.03); }
+      42%  { transform: translate(-6px, -2px) rotate(-5.5deg) scale(1.04); }
+      48%  { transform: translate(6px, 2px) rotate(5.5deg) scale(1.04); }
+      54%  { transform: translate(-7px, -3px) rotate(-6.5deg) scale(1.05); }
+      60%  { transform: translate(7px, 2px) rotate(6.5deg) scale(1.05); }
+      64%  { transform: translate(-8px, -3px) rotate(-7.5deg) scale(1.06); }
+      68%  { transform: translate(8px, 3px) rotate(7.5deg) scale(1.06); }
+      72%  { transform: translate(-9px, -4px) rotate(-8.5deg) scale(1.07); }
+      76%  { transform: translate(9px, 3px) rotate(8.5deg) scale(1.07); }
+      80%  { transform: translate(-10px, -4px) rotate(-9.5deg) scale(1.08); }
+      83%  { transform: translate(10px, 4px) rotate(9.5deg) scale(1.08); }
+      86%  { transform: translate(-11px, -5px) rotate(-10.5deg) scale(1.09); }
+      89%  { transform: translate(11px, 4px) rotate(10.5deg) scale(1.09); }
+      92%  { transform: translate(-12px, -5px) rotate(-11deg) scale(1.1); }
+      95%  { transform: translate(12px, 4px) rotate(11deg) scale(1.1); }
+      98%  { transform: translate(-6px, 2px) rotate(-5deg) scale(1.08, 0.96); }
+      100% { transform: translate(0, 4px) rotate(0deg) scale(1.08, 0.94); }
+    }
+
     .arena-slot.is-mild-shake .bottle-figure {
       animation: mildWobble 2.2s ease-in-out infinite;
     }
@@ -1490,7 +1531,8 @@
     .hidden { display: none !important; }
 
     @media (prefers-reduced-motion: reduce) {
-      .bubble, .arena-slot.is-pressurized .bottle-figure, .arena-slot.is-mild-shake .bottle-figure,
+      .bubble, .arena-slot.is-pressurized .bottle-figure, .arena-slot.is-charging-shake .bottle-figure,
+      .arena-slot.is-charging-shake .leader-halo, .arena-slot.is-mild-shake .bottle-figure,
       .btn-pop-reveal, .liquid-wave-move, .fizz-dot, .screen-stat-chip.is-countdown.is-urgent {
         animation: none !important;
       }
@@ -2060,7 +2102,8 @@
         showCounts: true,
         showFullRanking: false,
         qrOverride: null,       // null (自動) | "show" | "hide"
-        revealStage: "idle",    // idle | popping | revealed
+        revealStage: "idle",    // idle | shaking | popping | revealed
+        shakeEndAt: 0,
         showVotesLog: false,
         autoClosedSentFor: 0,
 
@@ -2080,9 +2123,11 @@
         // 音效與粒子
         isSoundMuted: false,
         audioCtx: null,
+        activeSfxStops: [],
         toastTimer: null,
         tickTimer: null,
         revealTimers: [],
+        sprayInterval: null,
         resetArmed: false,
         resetArmTimer: null,
         deleteArmedId: "",
@@ -2458,7 +2503,7 @@
       }
 
       /* =========================================================
-       * 5. 音效（真實合成開瓶 POP ＋ 氣泡噴灑嘶嘶聲 ＋ 勝利號角）
+       * 5. 音效（3 秒搖晃集氣音 ＋ 開瓶 POP ＋ 5.2 秒噴灑嘶嘶聲 ＋ 勝利號角）
        * ========================================================= */
       function initSound() {
         try { state.isSoundMuted = localStorage.getItem(STORAGE_KEYS.soundMuted) === "1"; } catch (e) {}
@@ -2473,6 +2518,7 @@
       function toggleSound() {
         state.isSoundMuted = !state.isSoundMuted;
         try { localStorage.setItem(STORAGE_KEYS.soundMuted, state.isSoundMuted ? "1" : "0"); } catch (e) {}
+        if (state.isSoundMuted) stopActiveSfx();
         syncSoundButtons();
         showToast(state.isSoundMuted ? "已靜音" : "已開啟音效");
       }
@@ -2483,6 +2529,78 @@
         if (!state.audioCtx) state.audioCtx = new AudioCtx();
         if (state.audioCtx.state === "suspended") state.audioCtx.resume();
         return state.audioCtx;
+      }
+
+      function stopActiveSfx() {
+        state.activeSfxStops.forEach((fn) => {
+          try { fn(); } catch (e) {}
+        });
+        state.activeSfxStops = [];
+      }
+
+      function playShakeBuildupSound(durationSec) {
+        if (state.isSoundMuted) return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const dur = durationSec || 3.0;
+
+          // 低頻緊張爬升震盪
+          const humOsc = ctx.createOscillator();
+          const humGain = ctx.createGain();
+          humOsc.type = "triangle";
+          humOsc.frequency.setValueAtTime(75, now);
+          humOsc.frequency.exponentialRampToValueAtTime(240, now + dur);
+          humGain.gain.setValueAtTime(0.02, now);
+          humGain.gain.exponentialRampToValueAtTime(0.14, now + dur - 0.1);
+          humGain.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.04);
+          humOsc.connect(humGain);
+          humGain.connect(ctx.destination);
+          humOsc.start(now);
+          humOsc.stop(now + dur + 0.05);
+
+          // 搖晃氣泡翻騰白噪音（隨 LFO 震動加速）
+          const bufferSize = Math.floor(ctx.sampleRate * dur);
+          const noiseBuf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = noiseBuf;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.Q.setValueAtTime(1.6, now);
+          filter.frequency.setValueAtTime(520, now);
+          filter.frequency.exponentialRampToValueAtTime(2100, now + dur);
+
+          const noiseGain = ctx.createGain();
+          noiseGain.gain.setValueAtTime(0.015, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.14, now + dur - 0.06);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.03);
+
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          lfo.type = "sine";
+          lfo.frequency.setValueAtTime(5.5, now);
+          lfo.frequency.exponentialRampToValueAtTime(15, now + dur);
+          lfoGain.gain.setValueAtTime(0.05, now);
+          lfo.connect(lfoGain);
+          lfoGain.connect(noiseGain.gain);
+
+          noise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(ctx.destination);
+
+          noise.start(now);
+          lfo.start(now);
+          noise.stop(now + dur + 0.04);
+          lfo.stop(now + dur + 0.04);
+
+          state.activeSfxStops.push(() => { humOsc.stop(); noise.stop(); lfo.stop(); });
+        } catch (err) {}
       }
 
       function playPopAndSpraySound() {
@@ -2496,30 +2614,30 @@
           const popOsc = ctx.createOscillator();
           const popGain = ctx.createGain();
           popOsc.type = "sine";
-          popOsc.frequency.setValueAtTime(480, now);
-          popOsc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
-          popGain.gain.setValueAtTime(0.35, now);
-          popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          popOsc.frequency.setValueAtTime(520, now);
+          popOsc.frequency.exponentialRampToValueAtTime(75, now + 0.1);
+          popGain.gain.setValueAtTime(0.42, now);
+          popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
           popOsc.connect(popGain);
           popGain.connect(ctx.destination);
           popOsc.start(now);
-          popOsc.stop(now + 0.12);
+          popOsc.stop(now + 0.15);
 
           // 2) 金屬瓶蓋清脆跳開聲
           const clinkOsc = ctx.createOscillator();
           const clinkGain = ctx.createGain();
           clinkOsc.type = "triangle";
           clinkOsc.frequency.setValueAtTime(1650, now + 0.02);
-          clinkOsc.frequency.exponentialRampToValueAtTime(2800, now + 0.09);
-          clinkGain.gain.setValueAtTime(0.11, now + 0.02);
-          clinkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          clinkOsc.frequency.exponentialRampToValueAtTime(2900, now + 0.1);
+          clinkGain.gain.setValueAtTime(0.12, now + 0.02);
+          clinkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
           clinkOsc.connect(clinkGain);
           clinkGain.connect(ctx.destination);
           clinkOsc.start(now + 0.02);
-          clinkOsc.stop(now + 0.15);
+          clinkOsc.stop(now + 0.17);
 
-          // 3) 汽水高壓噴灑「嘶——！」白噪音帶通濾波
-          const duration = 1.6;
+          // 3) 汽水高壓噴灑「嘶——！」（持續 5.2 秒與噴灑動畫同步）
+          const duration = 5.2;
           const bufferSize = Math.floor(ctx.sampleRate * duration);
           const noiseBuf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
           const data = noiseBuf.getChannelData(0);
@@ -2531,14 +2649,17 @@
 
           const filter = ctx.createBiquadFilter();
           filter.type = "bandpass";
-          filter.Q.setValueAtTime(1.1, now);
-          filter.frequency.setValueAtTime(2400, now);
+          filter.Q.setValueAtTime(1.05, now);
+          filter.frequency.setValueAtTime(2600, now);
           filter.frequency.exponentialRampToValueAtTime(5200, now + 0.25);
-          filter.frequency.exponentialRampToValueAtTime(1400, now + duration);
+          filter.frequency.exponentialRampToValueAtTime(3200, now + 2.6);
+          filter.frequency.exponentialRampToValueAtTime(1200, now + duration);
 
           const sprayGain = ctx.createGain();
           sprayGain.gain.setValueAtTime(0.001, now);
-          sprayGain.gain.linearRampToValueAtTime(0.22, now + 0.05);
+          sprayGain.gain.linearRampToValueAtTime(0.24, now + 0.06);
+          sprayGain.gain.setValueAtTime(0.16, now + 1.4);
+          sprayGain.gain.linearRampToValueAtTime(0.12, now + 3.4);
           sprayGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
           noise.connect(filter);
@@ -2546,6 +2667,8 @@
           sprayGain.connect(ctx.destination);
           noise.start(now);
           noise.stop(now + duration);
+
+          state.activeSfxStops.push(() => { popOsc.stop(); clinkOsc.stop(); noise.stop(); });
         } catch (err) {}
       }
 
@@ -2579,7 +2702,7 @@
       }
 
       /* =========================================================
-       * 6. Canvas 汽水噴灑泉湧 ＋ 彩花粒子系統
+       * 6. Canvas 汽水噴灑泉湧（持續 5 秒以上）＋ 彩花粒子系統
        * ========================================================= */
       function resizeFxCanvas() {
         const canvas = el["fx-canvas"];
@@ -2591,10 +2714,10 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
-      function spawnSprayBurst(originX, originY, intensity) {
+      function spawnSprayBurst(originX, originY, intensity, baseCount) {
         const foamPalette = ["#FFFFFF", "#FFF7DF", "#FEF08A", "#FDE047"];
         const colaPalette = ["#E60012", "#C81010", "#F59E0B", "#B45309", "#FF5B66"];
-        const count = Math.round(95 * intensity);
+        const count = Math.round((baseCount || 95) * intensity);
 
         for (let i = 0; i < count; i++) {
           const isFoam = Math.random() < 0.62;
@@ -2696,45 +2819,94 @@
         state.fxRafId = requestAnimationFrame(step);
       }
 
-      function launchBottleFountain(targetSlotId) {
-        resizeFxCanvas();
+      function getBottleMouthOrigin(targetSlotId) {
         const slotEl = targetSlotId ? state.arenaNodes.get(targetSlotId) : null;
         const figEl = slotEl ? slotEl.querySelector(".bottle-figure") : null;
-        let ox = window.innerWidth / 2;
-        let oy = window.innerHeight * 0.45;
         if (figEl) {
           const rect = figEl.getBoundingClientRect();
-          ox = rect.left + rect.width / 2;
-          oy = rect.top + rect.height * 0.11;
+          return {
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height * 0.11
+          };
         }
-        spawnSprayBurst(ox, oy, 1.15);
+        return { x: window.innerWidth / 2, y: window.innerHeight * 0.45 };
+      }
+
+      function launchBottleFountain(targetSlotId) {
+        resizeFxCanvas();
+        if (state.sprayInterval) {
+          clearInterval(state.sprayInterval);
+          state.sprayInterval = null;
+        }
+
+        const sprayDurationMs = 5300; // 連續噴灑 5.3 秒（加粒子飛散尾韻可達 6 秒以上）
+        const startAt = Date.now();
+        const origin0 = getBottleMouthOrigin(targetSlotId);
+
+        // 開蓋瞬間強力首波噴射
+        spawnSprayBurst(origin0.x, origin0.y, 1.22, 100);
         startFxLoop();
 
-        // 持續噴湧尾韻
-        const t1 = setTimeout(() => { spawnSprayBurst(ox, oy, 0.85); startFxLoop(); }, 180);
-        const t2 = setTimeout(() => { spawnSprayBurst(ox, oy, 0.65); startFxLoop(); }, 360);
-        const t3 = setTimeout(() => { spawnConfettiExplosion(ox, oy - 30); startFxLoop(); }, 260);
-        state.revealTimers.push(t1, t2, t3);
+        // 雙波彩花慶祝
+        const c1 = setTimeout(() => {
+          const o = getBottleMouthOrigin(targetSlotId);
+          spawnConfettiExplosion(o.x, o.y - 30);
+          startFxLoop();
+        }, 260);
+        const c2 = setTimeout(() => {
+          const o = getBottleMouthOrigin(targetSlotId);
+          spawnConfettiExplosion(o.x, o.y - 20);
+          startFxLoop();
+        }, 2300);
+        state.revealTimers.push(c1, c2);
+
+        // 連續泉湧迴圈（每 140ms 補噴，直到 5.3 秒結束）
+        state.sprayInterval = setInterval(() => {
+          const elapsed = Date.now() - startAt;
+          if (elapsed >= sprayDurationMs) {
+            clearInterval(state.sprayInterval);
+            state.sprayInterval = null;
+            return;
+          }
+          const ratio = elapsed / sprayDurationMs;
+          const intensity = ratio < 0.35
+            ? 0.96
+            : ratio < 0.72
+              ? 0.78
+              : clamp(0.66 - (ratio - 0.72) * 0.8, 0.42, 0.66);
+
+          const o = getBottleMouthOrigin(targetSlotId);
+          spawnSprayBurst(o.x, o.y, intensity, 28);
+          startFxLoop();
+        }, 140);
       }
 
       /* =========================================================
-       * 7. 開瓶揭曉序列
+       * 7. 開瓶揭曉序列（先搖晃 3 秒 ➔ 彈蓋噴灑 5+ 秒 ➔ 秀大名）
        * ========================================================= */
       function clearRevealTimers() {
         state.revealTimers.forEach((id) => clearTimeout(id));
         state.revealTimers = [];
+        if (state.sprayInterval) {
+          clearInterval(state.sprayInterval);
+          state.sprayInterval = null;
+        }
       }
 
       function resetRevealState() {
         clearRevealTimers();
+        stopActiveSfx();
         state.revealStage = "idle";
+        state.shakeEndAt = 0;
         state.showFullRanking = false;
         el["winner-reveal-banner"].classList.remove("is-visible");
         el["reveal-ranking-card"].classList.add("hidden");
-        state.arenaNodes.forEach((node) => node.classList.remove("is-popped", "is-dimmed"));
+        state.arenaNodes.forEach((node) => node.classList.remove("is-charging-shake", "is-popped", "is-dimmed"));
       }
 
       function triggerPopReveal() {
+        if (state.revealStage === "shaking" || state.revealStage === "popping") return;
+
         const data = getActiveScreenData();
         if (data.phase !== "CLOSED") return;
         if (data.maxVotes === 0 || !data.winner) {
@@ -2747,33 +2919,55 @@
         }
 
         clearRevealTimers();
-        state.revealStage = "popping";
-        state.arenaNodes.forEach((node) => node.classList.remove("is-popped", "is-dimmed"));
-        el["winner-reveal-banner"].classList.remove("is-visible");
-        renderBigScreen();
+        stopActiveSfx();
 
         const winnerId = data.winner.id;
-        // 讓瓶蓋立刻彈飛並噴灑
-        playPopAndSpraySound();
-        const winnerNode = state.arenaNodes.get(winnerId);
-        if (winnerNode) {
-          void winnerNode.offsetWidth;
-          winnerNode.classList.add("is-popped");
+        const shakeDurationMs = 3000; // 點下去後先搖晃約 3 秒增加緊張感
+
+        state.revealStage = "shaking";
+        state.shakeEndAt = Date.now() + shakeDurationMs;
+        state.arenaNodes.forEach((node) => node.classList.remove("is-charging-shake", "is-popped", "is-dimmed"));
+        el["winner-reveal-banner"].classList.remove("is-visible");
+        el["reveal-ranking-card"].classList.add("hidden");
+        renderBigScreen();
+
+        const shakeNode = state.arenaNodes.get(winnerId);
+        if (shakeNode) {
+          void shakeNode.offsetWidth;
+          shakeNode.classList.add("is-charging-shake");
         }
-        state.arenaNodes.forEach((node, cid) => {
-          if (cid !== winnerId) node.classList.add("is-dimmed");
-        });
+        playShakeBuildupSound(3.0);
 
-        launchBottleFountain(winnerId);
+        // 3 秒後彈開瓶蓋＋噴灑至少 5 秒
+        const tPop = setTimeout(() => {
+          state.revealStage = "popping";
+          state.shakeEndAt = 0;
 
-        // 0.78 秒後隆重秀出唯一得獎者大名＋勝利號角
-        const tReveal = setTimeout(() => {
-          state.revealStage = "revealed";
+          state.arenaNodes.forEach((node) => node.classList.remove("is-charging-shake", "is-popped", "is-dimmed"));
           renderBigScreen();
-          el["winner-reveal-banner"].classList.add("is-visible");
-          playFanfare();
-        }, 780);
-        state.revealTimers.push(tReveal);
+
+          const popNode = state.arenaNodes.get(winnerId);
+          if (popNode) {
+            void popNode.offsetWidth;
+            popNode.classList.add("is-popped");
+          }
+          state.arenaNodes.forEach((node, cid) => {
+            if (cid !== winnerId) node.classList.add("is-dimmed");
+          });
+
+          playPopAndSpraySound();
+          launchBottleFountain(winnerId);
+
+          // 開蓋噴射瞬間後 0.65 秒隆重秀出唯一得獎者大名（噴灑持續進行中）
+          const tReveal = setTimeout(() => {
+            state.revealStage = "revealed";
+            renderBigScreen();
+            el["winner-reveal-banner"].classList.add("is-visible");
+            playFanfare();
+          }, 650);
+          state.revealTimers.push(tReveal);
+        }, shakeDurationMs);
+        state.revealTimers.push(tPop);
       }
 
       /* =========================================================
@@ -3128,7 +3322,18 @@
 
         // 標題與提示文字
         if (data.phase === "CLOSED") {
-          if (state.revealStage === "revealed") {
+          if (state.revealStage === "shaking") {
+            const leftSec = Math.max(1, Math.ceil((state.shakeEndAt - now) / 1000));
+            el["arena-stage-title"].textContent = "🫧 氣壓爆衝・劇烈搖晃中…";
+            el["arena-stage-hint"].textContent = "屏住呼吸！瓶蓋即將彈開！";
+            el["arena-mode-chip"].textContent = `倒數 ${leftSec}`;
+            el["arena-mode-chip"].classList.add("is-gold");
+          } else if (state.revealStage === "popping") {
+            el["arena-stage-title"].textContent = "🍾 砰！瓶蓋彈開啦！";
+            el["arena-stage-hint"].textContent = "最佳人氣王馬上揭曉！";
+            el["arena-mode-chip"].textContent = "開瓶噴灑中";
+            el["arena-mode-chip"].classList.add("is-gold");
+          } else if (state.revealStage === "revealed") {
             el["arena-stage-title"].textContent = "🎉 恭喜！最佳人氣獎揭曉！";
             el["arena-stage-hint"].textContent = "全場熱烈掌聲歡迎人氣王！可點右上方「完整排行」查看所有名次。";
             el["arena-mode-chip"].textContent = "揭曉完成";
@@ -3215,6 +3420,7 @@
 
           node.classList.toggle("is-center-leader", isLeader);
           node.classList.toggle("is-pressurized", isLeader && data.phase === "CLOSED" && state.revealStage === "idle" && data.maxVotes > 0);
+          node.classList.toggle("is-charging-shake", isLeader && state.revealStage === "shaking");
           node.classList.toggle("is-mild-shake", isLeader && hasTimer && progress >= 0.5 && state.revealStage === "idle");
 
           // 尺寸計算：#1 隨著倒數進度膨脹到正中間超大一罐
@@ -3385,7 +3591,7 @@
       }
 
       /* =========================================================
-       * 10. 預演開瓶秀（模擬真實投票湧入 ➔ 縮剩 3 瓶 ➔ 開瓶噴灑）
+       * 10. 預演開瓶秀（模擬真實投票湧入 ➔ 縮剩 3 瓶 ➔ 搖晃 3 秒 ➔ 噴灑 5+ 秒）
        * ========================================================= */
       function stopDemo() {
         if (state.demo.interval) {
@@ -3439,7 +3645,7 @@
         state.qrOverride = null;
         resetRevealState();
         switchTab("screen");
-        showToast("開始預演（模擬倒數 11 秒 ➔ 彈蓋噴灑，完全不影響真實票數）");
+        showToast("開始預演（模擬倒數 11 秒 ➔ 搖晃 3 秒開蓋噴灑 5 秒以上）");
 
         renderBigScreen();
 
